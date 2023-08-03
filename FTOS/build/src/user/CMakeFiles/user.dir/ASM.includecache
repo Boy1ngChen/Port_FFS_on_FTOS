@@ -1,0 +1,26 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+/home/user/Desktop/lib14/libc/include/sys/syscall.h
+bits/syscall.h
+-
+
+/home/user/Desktop/lib14/libc/obj/include/bits/syscall.h
+
+/home/user/Desktop/lib14/src/core/syscallno.h
+
+/home/user/Desktop/lib14/src/user/init.S
+core/syscallno.h
+-
+sys/syscall.h
+-
+
+/home/user/Desktop/lib14/src/user/loop.S
+core/syscallno.h
+-
+

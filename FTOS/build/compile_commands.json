@@ -1,0 +1,266 @@
+[
+{
+  "directory": "/home/user/Desktop/lib14/build/src",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/kernel8.elf.dir/main.c.o -c /home/user/Desktop/lib14/src/main.c",
+  "file": "/home/user/Desktop/lib14/src/main.c",
+  "output": "src/CMakeFiles/kernel8.elf.dir/main.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -o CMakeFiles/kernel8.elf.dir/start.S.o -c /home/user/Desktop/lib14/src/start.S",
+  "file": "/home/user/Desktop/lib14/src/start.S",
+  "output": "src/CMakeFiles/kernel8.elf.dir/start.S.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/aarch64",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/aarch64.dir/intrinsic.c.o -c /home/user/Desktop/lib14/src/aarch64/intrinsic.c",
+  "file": "/home/user/Desktop/lib14/src/aarch64/intrinsic.c",
+  "output": "src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/aarch64",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/aarch64.dir/kernel_pt.c.o -c /home/user/Desktop/lib14/src/aarch64/kernel_pt.c",
+  "file": "/home/user/Desktop/lib14/src/aarch64/kernel_pt.c",
+  "output": "src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/asm",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -o CMakeFiles/asm.dir/exception_vector.S.o -c /home/user/Desktop/lib14/src/asm/exception_vector.S",
+  "file": "/home/user/Desktop/lib14/src/asm/exception_vector.S",
+  "output": "src/asm/CMakeFiles/asm.dir/exception_vector.S.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/asm",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -o CMakeFiles/asm.dir/swtch.S.o -c /home/user/Desktop/lib14/src/asm/swtch.S",
+  "file": "/home/user/Desktop/lib14/src/asm/swtch.S",
+  "output": "src/asm/CMakeFiles/asm.dir/swtch.S.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/asm",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -o CMakeFiles/asm.dir/trap.S.o -c /home/user/Desktop/lib14/src/asm/trap.S",
+  "file": "/home/user/Desktop/lib14/src/asm/trap.S",
+  "output": "src/asm/CMakeFiles/asm.dir/trap.S.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/common",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/common.dir/bitmap.c.o -c /home/user/Desktop/lib14/src/common/bitmap.c",
+  "file": "/home/user/Desktop/lib14/src/common/bitmap.c",
+  "output": "src/common/CMakeFiles/common.dir/bitmap.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/common",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/common.dir/defines.c.o -c /home/user/Desktop/lib14/src/common/defines.c",
+  "file": "/home/user/Desktop/lib14/src/common/defines.c",
+  "output": "src/common/CMakeFiles/common.dir/defines.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/common",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/common.dir/format.c.o -c /home/user/Desktop/lib14/src/common/format.c",
+  "file": "/home/user/Desktop/lib14/src/common/format.c",
+  "output": "src/common/CMakeFiles/common.dir/format.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/common",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/common.dir/list.c.o -c /home/user/Desktop/lib14/src/common/list.c",
+  "file": "/home/user/Desktop/lib14/src/common/list.c",
+  "output": "src/common/CMakeFiles/common.dir/list.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/common",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/common.dir/rc.c.o -c /home/user/Desktop/lib14/src/common/rc.c",
+  "file": "/home/user/Desktop/lib14/src/common/rc.c",
+  "output": "src/common/CMakeFiles/common.dir/rc.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/common",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/common.dir/spinlock.c.o -c /home/user/Desktop/lib14/src/common/spinlock.c",
+  "file": "/home/user/Desktop/lib14/src/common/spinlock.c",
+  "output": "src/common/CMakeFiles/common.dir/spinlock.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/common",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/common.dir/string.c.o -c /home/user/Desktop/lib14/src/common/string.c",
+  "file": "/home/user/Desktop/lib14/src/common/string.c",
+  "output": "src/common/CMakeFiles/common.dir/string.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/arena.c.o -c /home/user/Desktop/lib14/src/core/arena.c",
+  "file": "/home/user/Desktop/lib14/src/core/arena.c",
+  "output": "src/core/CMakeFiles/core.dir/arena.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/char_device.c.o -c /home/user/Desktop/lib14/src/core/char_device.c",
+  "file": "/home/user/Desktop/lib14/src/core/char_device.c",
+  "output": "src/core/CMakeFiles/core.dir/char_device.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/console.c.o -c /home/user/Desktop/lib14/src/core/console.c",
+  "file": "/home/user/Desktop/lib14/src/core/console.c",
+  "output": "src/core/CMakeFiles/core.dir/console.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/container.c.o -c /home/user/Desktop/lib14/src/core/container.c",
+  "file": "/home/user/Desktop/lib14/src/core/container.c",
+  "output": "src/core/CMakeFiles/core.dir/container.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/exec.c.o -c /home/user/Desktop/lib14/src/core/exec.c",
+  "file": "/home/user/Desktop/lib14/src/core/exec.c",
+  "output": "src/core/CMakeFiles/core.dir/exec.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/physical_memory.c.o -c /home/user/Desktop/lib14/src/core/physical_memory.c",
+  "file": "/home/user/Desktop/lib14/src/core/physical_memory.c",
+  "output": "src/core/CMakeFiles/core.dir/physical_memory.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/proc.c.o -c /home/user/Desktop/lib14/src/core/proc.c",
+  "file": "/home/user/Desktop/lib14/src/core/proc.c",
+  "output": "src/core/CMakeFiles/core.dir/proc.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/sched.c.o -c /home/user/Desktop/lib14/src/core/sched.c",
+  "file": "/home/user/Desktop/lib14/src/core/sched.c",
+  "output": "src/core/CMakeFiles/core.dir/sched.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/sched_simple.c.o -c /home/user/Desktop/lib14/src/core/sched_simple.c",
+  "file": "/home/user/Desktop/lib14/src/core/sched_simple.c",
+  "output": "src/core/CMakeFiles/core.dir/sched_simple.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/sleeplock.c.o -c /home/user/Desktop/lib14/src/core/sleeplock.c",
+  "file": "/home/user/Desktop/lib14/src/core/sleeplock.c",
+  "output": "src/core/CMakeFiles/core.dir/sleeplock.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/syscall.c.o -c /home/user/Desktop/lib14/src/core/syscall.c",
+  "file": "/home/user/Desktop/lib14/src/core/syscall.c",
+  "output": "src/core/CMakeFiles/core.dir/syscall.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/sysfile.c.o -c /home/user/Desktop/lib14/src/core/sysfile.c",
+  "file": "/home/user/Desktop/lib14/src/core/sysfile.c",
+  "output": "src/core/CMakeFiles/core.dir/sysfile.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/sysproc.c.o -c /home/user/Desktop/lib14/src/core/sysproc.c",
+  "file": "/home/user/Desktop/lib14/src/core/sysproc.c",
+  "output": "src/core/CMakeFiles/core.dir/sysproc.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/sysproc_my.c.o -c /home/user/Desktop/lib14/src/core/sysproc_my.c",
+  "file": "/home/user/Desktop/lib14/src/core/sysproc_my.c",
+  "output": "src/core/CMakeFiles/core.dir/sysproc_my.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/trap.c.o -c /home/user/Desktop/lib14/src/core/trap.c",
+  "file": "/home/user/Desktop/lib14/src/core/trap.c",
+  "output": "src/core/CMakeFiles/core.dir/trap.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/core",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/core.dir/virtual_memory.c.o -c /home/user/Desktop/lib14/src/core/virtual_memory.c",
+  "file": "/home/user/Desktop/lib14/src/core/virtual_memory.c",
+  "output": "src/core/CMakeFiles/core.dir/virtual_memory.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/driver",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/driver.dir/clock.c.o -c /home/user/Desktop/lib14/src/driver/clock.c",
+  "file": "/home/user/Desktop/lib14/src/driver/clock.c",
+  "output": "src/driver/CMakeFiles/driver.dir/clock.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/driver",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/driver.dir/interrupt.c.o -c /home/user/Desktop/lib14/src/driver/interrupt.c",
+  "file": "/home/user/Desktop/lib14/src/driver/interrupt.c",
+  "output": "src/driver/CMakeFiles/driver.dir/interrupt.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/driver",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/driver.dir/mbox.c.o -c /home/user/Desktop/lib14/src/driver/mbox.c",
+  "file": "/home/user/Desktop/lib14/src/driver/mbox.c",
+  "output": "src/driver/CMakeFiles/driver.dir/mbox.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/driver",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/driver.dir/sd.c.o -c /home/user/Desktop/lib14/src/driver/sd.c",
+  "file": "/home/user/Desktop/lib14/src/driver/sd.c",
+  "output": "src/driver/CMakeFiles/driver.dir/sd.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/driver",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/driver.dir/uart.c.o -c /home/user/Desktop/lib14/src/driver/uart.c",
+  "file": "/home/user/Desktop/lib14/src/driver/uart.c",
+  "output": "src/driver/CMakeFiles/driver.dir/uart.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/user",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic -I/home/user/Desktop/lib14/src/user/../../libc/obj/include -I/home/user/Desktop/lib14/src/user/../../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/user/../../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -o CMakeFiles/user.dir/init.S.o -c /home/user/Desktop/lib14/src/user/init.S",
+  "file": "/home/user/Desktop/lib14/src/user/init.S",
+  "output": "src/user/CMakeFiles/user.dir/init.S.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/user",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic -I/home/user/Desktop/lib14/src/user/../../libc/obj/include -I/home/user/Desktop/lib14/src/user/../../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/user/../../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -o CMakeFiles/user.dir/loop.S.o -c /home/user/Desktop/lib14/src/user/loop.S",
+  "file": "/home/user/Desktop/lib14/src/user/loop.S",
+  "output": "src/user/CMakeFiles/user.dir/loop.S.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/user",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic -I/home/user/Desktop/lib14/src/user/../../libc/obj/include -I/home/user/Desktop/lib14/src/user/../../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/user/../../libc/arch/generic -specs /home/user/Desktop/lib14/build/src/user/../../musl-gcc.specs \t-std=gnu99 \t-MMD -MP \t-static \t-fno-plt -fno-pic -fpie \t-z max-page-size=4096 \t-s -std=gnu11 -o CMakeFiles/init.dir/init/main.c.o -c /home/user/Desktop/lib14/src/user/init/main.c",
+  "file": "/home/user/Desktop/lib14/src/user/init/main.c",
+  "output": "src/user/CMakeFiles/init.dir/init/main.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/user",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic -I/home/user/Desktop/lib14/src/user/../../libc/obj/include -I/home/user/Desktop/lib14/src/user/../../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/user/../../libc/arch/generic -specs /home/user/Desktop/lib14/build/src/user/../../musl-gcc.specs \t-std=gnu99 \t-MMD -MP \t-static \t-fno-plt -fno-pic -fpie \t-z max-page-size=4096 \t-s -std=gnu11 -o CMakeFiles/sh.dir/sh/main.c.o -c /home/user/Desktop/lib14/src/user/sh/main.c",
+  "file": "/home/user/Desktop/lib14/src/user/sh/main.c",
+  "output": "src/user/CMakeFiles/sh.dir/sh/main.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/fs",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/fs.dir/block_device.c.o -c /home/user/Desktop/lib14/src/fs/block_device.c",
+  "file": "/home/user/Desktop/lib14/src/fs/block_device.c",
+  "output": "src/fs/CMakeFiles/fs.dir/block_device.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/fs",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/fs.dir/cache.c.o -c /home/user/Desktop/lib14/src/fs/cache.c",
+  "file": "/home/user/Desktop/lib14/src/fs/cache.c",
+  "output": "src/fs/CMakeFiles/fs.dir/cache.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/fs",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/fs.dir/file.c.o -c /home/user/Desktop/lib14/src/fs/file.c",
+  "file": "/home/user/Desktop/lib14/src/fs/file.c",
+  "output": "src/fs/CMakeFiles/fs.dir/file.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/fs",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/fs.dir/fs.c.o -c /home/user/Desktop/lib14/src/fs/fs.c",
+  "file": "/home/user/Desktop/lib14/src/fs/fs.c",
+  "output": "src/fs/CMakeFiles/fs.dir/fs.c.o"
+},
+{
+  "directory": "/home/user/Desktop/lib14/build/src/fs",
+  "command": "aarch64-none-linux-gnu-gcc  -I/home/user/Desktop/lib14/src/. -I/home/user/Desktop/lib14/src/../libc/obj/include -I/home/user/Desktop/lib14/src/../libc/include -I/home/user/Desktop/lib14/src/../libc/arch/aarch64 -I/home/user/Desktop/lib14/src/../libc/arch/generic  -Wall -Wextra     -Wconversion -Wsign-conversion     -Wno-initializer-overrides     -Wno-override-init     -Wno-cast-function-type     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a53 -mtune=cortex-a53 -std=gnu11 -o CMakeFiles/fs.dir/inode.c.o -c /home/user/Desktop/lib14/src/fs/inode.c",
+  "file": "/home/user/Desktop/lib14/src/fs/inode.c",
+  "output": "src/fs/CMakeFiles/fs.dir/inode.c.o"
+}
+]

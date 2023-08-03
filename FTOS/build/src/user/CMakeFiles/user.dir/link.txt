@@ -1,0 +1,2 @@
+/usr/bin/ar cr libuser.a CMakeFiles/user.dir/init.S.o CMakeFiles/user.dir/loop.S.o 
+/usr/bin/ranlib libuser.a
