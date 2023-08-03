@@ -32,11 +32,11 @@ prompt> mount -t ext3 /dev/sda1 /home/users  （注意，原来的根是/dev/sda
 >
 > 并不是根目录下任何一个目录都可以作为挂载点，由于挂载操作会使得原有目录中文件被隐藏，因此根目录以及系统原有目录都不要作为挂载点，会造成系统异常甚至崩溃，**挂载点最好是新建的空目录**。
 
-![img](D:\Github_repsitory\HNU小学期实训-FFS\Docs\figures\5.jpg)
+![img](./figures/5.jpg)
 
 从代码实现的角度，挂载的过程就是将代表这个文件系统的**"super_block"**结构体，**加入由之前已经挂载的所有filesystems组成的双向链表中**。假设b分区的文件系统随后被挂载到了"/home"目录下：
 
-![img](D:\Github_repsitory\HNU小学期实训-FFS\Docs\figures\6.webp)
+![img](./figures/6.webp)
 
 这个路径即是"**mount point**"，它需要事先存在，如果不存在，则mount操作并不会自动去新建一个对应的文件夹。挂载点可以通过以下命令进行移动，调整到新的位置：
 
@@ -80,7 +80,7 @@ mount --bind <old_directory> <new_directory>
 
 其实这并不难理解，它就像是文件系统层面的一个**symbol link**。比如你嫌debugfs默认的挂载路径"/sys/kernel/debug"太长，那可以把它在更顺手的位置再挂载一次：
 
-![img](D:\Github_repsitory\HNU小学期实训-FFS\Docs\figures\7.jpg)
+![img](./figures/7.jpg)
 
 不过其用途远不止于此，[容器虚拟化的场景](https://zhuanlan.zhihu.com/p/378124048)，才是它大显身手的地方。
 
@@ -95,7 +95,7 @@ mount --union /dev/sdb /mnt
 
 假设现在"/dev/sda"已经挂在了"/mnt"上，而后"/dev/sdb"也毫不客气的挂到了同一位置。merge之后，"/dev/sda"里有而"/dev/sdb"没有的（即图中的"file1"），还继续可见和可访问，其他的，就通通都是"/dev/sdb"的。也就是说，"/dev/sda"被**部分覆盖**了。
 
-![img](D:\Github_repsitory\HNU小学期实训-FFS\Docs\figures\8.jpg)
+![img](./figures/8.jpg)
 
 那"/dev/sda"里被覆盖的内容是彻底消失了么？并没有，等到"/dev/sdb"从"/mnt"上卸载后，这些被覆盖的内容又可以「重见天日」了。是不是看起来有点奇葩，可以用的目录那么多，连挂载点都要抢吗（又不是地铁早高峰有限的把手）。那这种挂载方式到底有什么用，或者说Linux为什么要支持呢？
 
@@ -114,7 +114,7 @@ umount <device>
 
 不过，如果还有进程在读取这个文件系统里的文件，umount将不会成功。那如何知道是哪个进程在使用，又是在使用哪个文件呢？直接使用"lsof"命令即可查出：
 
-![img](D:\Github_repsitory\HNU小学期实训-FFS\Docs\figures\9.jpg)
+![img](./figures/9.jpg)
 
 **【篱编修竹】**
 
@@ -124,4 +124,4 @@ umount <device>
 
 当挂载的文件系统较多时，"mount"的输出结果会看起来密密麻麻的，这时可使用使用"**findmnt**"命令，它以树形结构展示挂载信息，显得更加清晰：
 
-![img](D:\Github_repsitory\HNU小学期实训-FFS\Docs\figures\10.jpg)
+![img](./figures/10.jpg)
