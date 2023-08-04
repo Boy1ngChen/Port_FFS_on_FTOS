@@ -270,9 +270,9 @@ void end_op(void)
 
 
 
-#### inode层（fs.h，fs.c）
+#### 4、inode层（fs.h，fs.c）
 
-> 在这一层，我们终于告别了block，迎来了文件😃！
+> 在这一层，我们终于告别了block，迎来了文件😃！（好吧，文件的底层实现）
 
 Xv6中的**文件**(包括目录)全部用inode数据结构加以表示，所有文件的inode都会被存储在磁盘上。系统和进程需要使用某个inode时，这个inode会被加载到inode缓存里。下面是磁盘上的inode数据结构。
 
@@ -336,7 +336,7 @@ struct inode {
 
 一个Inode有12(`NDIRECT`)个直接映射的磁盘块，有128个间接映射的磁盘块（那个“+1”。1024/sizeof(addr)=128个），这些合计起来，Xv6系统支持的最大文件大小为（12+128）* 1024 = 140KB。
 
-内核在内存中维护一张正在被使用中inode的表，用于同步多个进程对inode的访问
+内核在内存中维护一张**正在被使用**的inode的表，用于同步多个进程对inode的访问
 
 ```c
 struct {
@@ -380,9 +380,35 @@ iunlock(ip)
 iput(ip) 
 ```
 
-接口详细介绍
+**接口详细介绍**
+
+```c
+void iinit()
+```
+
+在main中被调用，主要初始化了与itable相关的锁。
+
+```c
+static struct inode* iget(uint dev, uint inum)
+```
+
+工具函数，在inode层主要是被ialloc调用。该函数首先获取itable上的自旋锁，然后遍历整个itable，寻找与传入的inum对应的inode。如果itable满了而且这个目标inode没找到，那显然get不了了，panic；如果在itable中找到了目标inode，直接返回；如果在itable里没找到目标inode且itable里有空表项，则**在内存中**分配一个inode并将其加入itable，返回（但是该inode是无效且未加锁的）
+
+```c
+struct inode* ialloc(uint dev, short type)
+```
+
+该函数在磁盘dev上分配一个类型为type的inode，调用iget，返回它在内存中的"副本"的地址或者null（itable满了）
+
+该函数遍历磁盘上的所有inode（这个数目记录在超级块中），依次计算出它们所在的块位置，并调用bread把它们读出来。此后，检查读到的inode的类型，如果type=0说明该inode是free的，将其初始化，赋予type，写入日志，并返回它内存中副本的地址。
+
+```c
+ dip = (struct dinode*)bp->data + inum%IPB;
+```
+
+**特别解释**：bread读出的一整块inode存放在data数组中，共有1024Byte。实际上这些数据是dinode，所以将地址bp->data强制转换为      struct dinode类型，这样原本的长度为BSIZE的data数组就变成了长度为BSIZE/sizeof(dinode)的磁盘inode数组，bp->data也就成了该数组的首地址。(struct dinode*)bp->data + inum%IPB计算的是当前inode的地址 。
 
 ```
-void iinit()
+
 ```
 
