@@ -24,9 +24,11 @@
 
 ### 自底向上的代码分析
 
-1、disk层（virtio.h，virtio_disk.c)
+#### 1、disk层（virtio.h，virtio_disk.c)
 
-重要接口：
+> 需要补充、理解读写virtio的原理：[Linux虚拟化KVM-Qemu分析之Virtio设备-qemu kvm](https://www.51cto.com/article/645696.html)
+
+**重要接口：**
 
 ```
 void virtio_disk_init(void)
@@ -34,17 +36,353 @@ void virtio_disk_init(void)
 
 磁盘设备初始化，该函数在main.c中被调用。
 
-
-
 ```
 void virtio_disk_rw(struct buf *b, int write)
 ```
 
 从磁盘读一块数据到buf（write = 0）/将buf中的数据写入磁盘（write = 1）。该函数被buffer cache层的bread和bwrite调用
 
-
-
 ```
 void virtio_disk_intr()
+```
+
+该函数被trap.c中的devintr()调用，devintr()是设备中断处理函数，可以处理通过PLIC来的外部中断(UART,磁盘IO)以及由于machine-mode的定时器中断触发的软件中断。该函数大致是遍历一个已完成的磁盘操作的队列，将对应的buf标记为“不属于”磁盘，然后唤醒提起读写请求的那个virtio_disk_rw,使得读写操作能够结束
+
+
+
+#### 2、buffer cache层(buf.h，bio.c)
+
+在文件系统中，Buffer Cache担任了一个磁盘与内存文件系统交互的中间层。由于对磁盘的读取是非常缓慢的，因此将最近经常访问的磁盘块缓存在内存里是很有益处的。buffer cache就是一个储存了磁盘上被缓存的副本的双向循环链表。
+
+**数据结构：**
+
+buf.h
+
+```c
+struct buf {
+  int valid;   // has data been read from disk?
+  int disk;    // does disk "own" buf?（该buf在不在磁盘上。读出来了吗？写上去了吗？）
+  uint dev;
+  uint blockno;
+  struct sleeplock lock;
+  uint refcnt;      //该buf最近被引用的次数，用于LRU算法
+  struct buf *prev; // LRU cache list 双向循环链表的2个指针
+  struct buf *next; 
+  uchar data[BSIZE];//1024B
+};
+```
+
+bio.c
+
+```c
+struct {
+  struct spinlock lock;
+  struct buf buf[NBUF]; 
+
+  // Linked list of all buffers, through prev/next.
+  // Sorted by how recently the buffer was used.
+  // head.next is most recent, head.prev is least.
+  struct buf head;
+} bcache;
+```
+
+调用关系
+
+```
+bread
+---bget
+---virtio_disk_rw
+bwrite
+---virtio_disk_rw
+```
+
+**重要接口**
+
+```c
+void binit(void)
+```
+
+在main中被调用，初始化buffer cache，主要的工作是创建出一个拥有NBUF个元素的空双向循环链表bcache，并且初始化每一个buf的sleeplock。
+
+```c
+static struct buf* bget(uint dev, uint blockno)
+```
+
+这是一个静态的工具函数，只在bio.c中被使用。该函数被bread调用，搜索buffer cache链表，c看准备要读的那个buffer在不在缓存链表中。如果在，就返回那个目标buffe；如果不在，就返回一个新分配的buffer（即把valid位设置为0，说明这个buffer里的数据是垃圾数据），并根据LRU算法踢出cache中最近最少使用的buffer。
+
+```c
+struct buf* bread(uint dev, uint blockno)
+```
+
+该函数从磁盘dev上读出加锁的编号为blockno的目标块。首先调用bget搜索bcache链表，读出的块有效（该目标块在bcache中）就直接返回；否则调用virtio_disk_rw从磁盘上读取目标块。
+
+```c
+void bwrite(struct buf *b)c
+```
+
+在持有锁的情况下将b写入磁盘
+
+```c
+void brelse(struct buf *b)
+```
+
+每当使用完一个buffer的时候，调用brelse来释放它，释放后不能继续使用它。该buf的引用次数自减1（因为释放说明它不再被使用了，没有那些经常被使用的buf“受欢迎”），当引用次数变为0时，将其放到bcache链表c的头部。
+
+> bpin和bunpin只在日志层使用，在后面介绍c
+
+#### 3、日志层（fs.h，log.c）
+
+在文件系统中添加Log层是为了能够使得文件系统能够处理诸如系统断电之类的异常情况，避免磁盘上的文件系统出现**Inconsistency**。Log层的实现思路是这样的，对于上层文件系统的全部磁盘操作，将其分割为一个个transaction，**每个transaction都会首先将数据和其对应磁盘号写入磁盘上的Log区域，并且只有在Log区域写入全部完成后，再将Log区域的数据写入真正存储的数据区域**。通过这种设计，如果在写入Log的时候断电，那么文件系统会当做这些写入不存在，如果在写入真正区域的时候断电，那么Log区域的数据可以用于恢复文件系统。如此，就可以避免文件系统中文件的损坏。
+
+上层文件系统在使用log层时，必须首先调用`begin_op()`函数。`begin_op()`函数会记录一个新的transaction信息。在使用完log层后，上层系统必须调用`end_op()`函数。只有当没有transaction在执行时，log才会执行真正的磁盘写入。真正的磁盘写入操作在`commit()`函数中，可以看到`commit()`函数只有在`end_op()`结束，`log.outstanding==0`时才会被调用（以及开机的时刻）。`commit()`函数会先调用`write_log()`函数将缓存里的磁盘块写到磁盘上的Log区域里，并将Log Header写入到磁盘区域。只有当磁盘里存在Log Header的区域数据更新了，这一次Log更新才算完成。在Log区域更新后，`commit()`函数调用`install_trans()`完成真正的磁盘写入步骤，在这之后调用`write_head()`函数清空当前的Log数据。
+
+**数据结构**
+
+fs.h
+
+```c
+// super block describes the disk layout:
+struct superblock {
+  uint magic;        // Must be FSMAGIC
+  uint size;         // Size of file system image (blocks)
+  uint nblocks;      // Number of data blocks
+  uint ninodes;      // Number of inodes.
+  uint nlog;         // Number of log blocks
+  uint logstart;     // Block number of first log block
+  uint inodestart;   // Block number of first inode block
+  uint bmapstart;    // Block number of first free map block
+};
+```
+
+log.c
+
+```c
+// Contents of the header block, used for both the on-disk header block
+// and to keep track in memory of logged block# before commit.
+struct logheader {
+  int n;
+  int block[LOGSIZE];
+};
+
+struct log {
+  struct spinlock lock;
+  int start;
+  int size;
+  int outstanding; // how many FS sys calls are executing.
+  int committing;  // in commit(), please wait.
+  int dev;
+  struct logheader lh;
+};
+struct log log;
+```
+
+**重要接口**
+
+```c
+void initlog(int dev, struct superblock *sb)
+```
+
+该函数初始化log结构体，将超级快中记录的有关日志块的信息搬过来，然后利用上述信息从log中恢复。
+
+这个函数的应用场景是这样的：在main中调用userinit(),而userinit调用allocproc()搜c索进程队列，为第一个用户程序的进程（名字叫initcode，pid=1）分配一个unused的proc结构体(p)，并修改p的context，将它的返回地址（ra）设为forkret；接着allocproc返回，继续执行userinit，为p分配内存空间等，最后将它的状态设为RUNNABLE，然后userinit就结束了，返回main。最后进入main中的scheduler函数，第一个用户进程是进程队列里唯一一个runnable的，于是被调度执行，swtch()到用户态。
+
+第一个用户程序的内容在initcode.S里。
+
+```assembly
+# Initial process that execs /init.
+# This code runs in user space.
+
+#include "syscall.h"
+
+# exec(init, argv)
+.globl start
+start:
+        la a0, init
+        la a1, argv
+        li a7, SYS_exec
+        ecall
+
+# for(;;) exit();
+exit:
+        li a7, SYS_exit
+        ecall
+        jal exit
+
+# char init[] = "/init\0";
+init:
+  .string "/init\0"
+
+# char *argv[] = { init, 0 };
+.p2align 2
+argv:
+  .long init
+  .long 0
+
+```
+
+该程序做的事情应该是创建了一个名为init的新进程？（还不太清楚，待补充）
+
+并且在该用户程序返回的时候也不会回到scheduler，而是返回forkret，在那里调用**fsinit**，fsinit又调用**initlog**，于是整个文件系统从日志快恢复。这是每次开机时都会发生的事情。
+
+![image-20230804141322375](./figures/3.png)
+
+几个日志层**内部**的工具函数：
+
+```c
+static void read_head(void)  //从磁盘上的日志快起始处（第2块）读入log_header到内存中的log结构体
+static void write_head(void) //将内存中的log_header写入磁盘
+static void install_trans(int recovering) //把日志块中记录的，已经提交的块写回到磁盘上它本应该在的位置
+static void recover_from_log(void) 
+//调用了上述3个函数，先读出磁盘上的日志头，再根据其内容把日志块中记录的，已经提交的块写回到磁盘上它本应该在的位置，最后清空日志头
+    
+static void write_log(void) //把修改过的block从内存中写入磁盘上的日志快中，被commit()调用
+static void commit() //相当于干了2件事，一是write_log,二是recover_from_log
+```
+
+日志层**向上层提供的**几个接口：
+
+```c
+void begin_op(void)
+```
+
+在每个文件系统的系统调用开始时，调用begin_op。假如有事务正在提交，或者文件系统中的日志日志块要满了，则sleep；否则把记录当前正在执行的文件操作的变量log.outstanding的值加1，返回。
+
+```c
+void log_write(struct buf *b) //千万别跟前面那个write_log搞混了
+```
+
+在文件系统的高层，log_write代替了bwrite。典型的使用是：
+
+```
+bp = bread(...)
+modify bp->data[]
+log_write(bp)
+brelse(bp)
+```
+
+s需要注意的是，log_write只是将待写入的块的blockno记录到了log中的队列中，并没有真正执行写入。如果这次写入的块是一个新块（就是说，截至上一次commit到现在为止，还没有写过这个块）那么将它加入队列的尾部，并且因为引用了它一次，调用bpin使该buf的refcnt++
+
+```c
+void end_op(void)
+```
+
+在每次文件系统系统调用的末尾被调用，仅当事务中最后一个操作完成时可以提交。
+
+
+
+#### inode层（fs.h，fs.c）
+
+> 在这一层，我们终于告别了block，迎来了文件😃！
+
+Xv6中的**文件**(包括目录)全部用inode数据结构加以表示，所有文件的inode都会被存储在磁盘上。系统和进程需要使用某个inode时，这个inode会被加载到inode缓存里。下面是磁盘上的inode数据结构。
+
+fs.h
+
+```c
+#define NDIRECT 12
+#define NINDIRECT (BSIZE / sizeof(uint))
+#define MAXFILE (NDIRECT + NINDIRECT)
+
+// On-disk inode structure
+struct dinode {
+  short type;           // File type（可以是普通文件，目录或特殊文件）
+  short major;          // Major device number (T_DEVICE only)
+  short minor;          // Minor device number (T_DEVICE only)
+  short nlink;          // Number of links to inode in file system
+  uint size;            // Size of file (bytes)
+  uint addrs[NDIRECT+1];   // Data block addresses
+};
+
+// Inodes per block.
+#define IPB           (BSIZE / sizeof(struct dinode))
+
+// Block containing inode i
+#define IBLOCK(i, sb)     ((i) / IPB + sb.inodestart)
+
+// Bitmap bits per block
+#define BPB           (BSIZE*8)
+
+// Block of free map containing bit for block b
+#define BBLOCK(b, sb) ((b)/BPB + sb.bmapstart)
+
+// Directory is a file containing a sequence of dirent structures.
+#define DIRSIZ 14
+
+struct dirent {
+  ushort inum;
+  char name[DIRSIZ];
+};
+```
+
+存储在内存里的inode会比存储在磁盘上的inode多一些运行时信息（ref和valid）。下面这个定义在file.h。
+
+```c
+// in-memory copy of an inode
+struct inode {
+  uint dev;           // Device number
+  uint inum;          // Inode number
+  int ref;            // Reference count
+  struct sleeplock lock; // protects everything below here
+  int valid;          // inode has been read from disk?
+
+  short type;         // copy of disk inode
+  short major;
+  short minor;
+  short nlink;
+  uint size;
+  uint addrs[NDIRECT+1];
+};
+```
+
+一个Inode有12(`NDIRECT`)个直接映射的磁盘块，有128个间接映射的磁盘块（那个“+1”。1024/sizeof(addr)=128个），这些合计起来，Xv6系统支持的最大文件大小为（12+128）* 1024 = 140KB。
+
+内核在内存中维护一张正在被使用中inode的表，用于同步多个进程对inode的访问
+
+```c
+struct {
+  struct spinlock lock;
+  struct inode inode[NINODE];
+} itable;
+```
+
+对于Inode节点的基本操作概览：
+
+| 函数名      | 功能                                         |
+| :---------- | :------------------------------------------- |
+| `iinit()`   | 读取Superblock，初始化inode相关的锁          |
+| `ialloc()`  | 在磁盘上分配一个inode                        |
+| `iupdate()` | 将内存里的一个inode写入磁盘                  |
+| `iget()`    | 获取指定inode，更新缓存                      |
+| `iput()`    | 对内存内一个Inode引用减1，引用为0则释放inode |
+| `ilock()`   | 获取指定inode的锁                            |
+| `iunlock()` | 释放指定inode的锁                            |
+| `readi()`   | 往inode读数据                                |
+| `writei()`  | 往inode写数据                                |
+| `bmap()`    | 返回inode的第n个数据块的磁盘地址             |
+
+在它可以被文件系统其他部分的代码使用之前，一个inode以及它在内存中的表示形式经历了如下这些状态：
+
+1、分配：如果inode的类型（在磁盘上）非零，则分配一个inode。ialloc()函数用于分配，而iput()函数用于在引用计数和链接计数降至零时释放inode。
+
+2、表中引用：如果inode表中的条目的ip->ref为零，则表示该条目是空闲的。否则，ip->ref跟踪指向该条目的内存指针数量（打开的文件和当前目录）。iget()函数用于查找或创建一个表条目并增加其引用；iput()函数用于减少引用。
+
+3、使有效：inode表条目中的信息（类型、大小等）仅在ip->valid为1时才正确。ilock()函数从磁盘读取inode并设置ip->valid，而iput()函数在ip->ref降至零时清除ip->valid。
+
+4、锁定：文件系统代码只有在先锁定inode时才能检查和修改inode及其内容中的信息。
+
+因此，典型的顺序是：
+
+```c
+ip = iget(dev, inum) 
+ilock(ip) 
+/* ... 检查和修改ip->xxx ... */ 
+iunlock(ip) 
+iput(ip) 
+```
+
+接口详细介绍
+
+```
+void iinit()
 ```
 
