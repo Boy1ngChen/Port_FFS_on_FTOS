@@ -270,7 +270,7 @@ void end_op(void)
 
 
 
-#### 4、inode层（fs.h，fs.c）
+#### 4、inode层（fs.h，fs.c，file.h）
 
 > 在这一层，我们终于告别了block，迎来了文件😃！（好吧，文件的底层实现）
 
@@ -491,3 +491,249 @@ void stati(struct inode *ip, struct stat *st)
 
 该函数只在file层被调用，这里暂时不表。
 
+
+
+#### 5、目录层（fs.h，fs.c）
+
+目录也是文件，只是它的数据有些特殊，其数据是一个个目录项，其主要属性有文件名，inode 编号（inumber，也就是一个文件下低级名称）。inode是一个文件的代言人，一个文件与一个 inode 对应，但是 inode 的属性里面并没有文件名。文件名这个属性在目录项这指出，**目录项的主要作用就是将inode和文件名联系起来**。
+
+**数据结构**
+
+```c
+// Directory is a file containing a sequence of dirent structures.
+#define DIRSIZ 14
+
+struct dirent {
+  ushort inum;
+  char name[DIRSIZ];
+};
+```
+
+**重要接口**
+
+```c
+int namecmp(const char *s, const char *t)
+```
+
+调用strncmp比较两个名字是否相同。
+
+```c
+struct inode* dirlookup(struct inode *dp, char *name, uint *poff)
+```
+
+该函数在目录中寻找名字为name的目录项，若找到，设置poff为该目录项距离文件起始处以字节为单位的偏移量。
+
+具体来说，该函数调用readi一个一个entry地遍历目录文件，找到与传入的name名字相同的项就修改poff（这个poff在使用的时候常常作为一个输出参数），然后调用iget，根据取出的inum返回目标文件的inode。若没找到，返回0.
+
+示意图
+
+![4](./figures/4.png)
+
+> 理解的时候就假设此时目录还没有形成层次结构，只有一个目录文件，就是根目录，这样比较简单。
+
+```c
+int dirlink(struct inode *dp, char *name, uint inum)
+```
+
+向目录文件dp写一个新的目录项(name,inum)，成功返回0，失败返回-1.
+
+如果名字name已经在目录里了，写入失败，返回-1；如果没有，则调用iread一个一个遍历目录项，找出一个空闲项(即inum=0的项)，然后把传入的name和inum赋给它，最后调用iwrite写目录文件。
+
+
+
+#### 6、pathname层
+
+何为路径？比如常见的/a/b/c，仔细观察，会发现，**路径实则是一个个文件名组成的字符串，这个文件可能是目录文件，也可能是普通文件**。一般最后一项是普通文件名，中间的都是目录文件名。
+
+另外，像 /a/b/c 这种以 `'/'` 开头的路径是绝对路径，a/b/c 这种不以 `'/'` 开头的表示相对路径。不论哪一种路径表示，都需要一个路径解析函数，将其中一个个文件名给提取出来。之后，就可以顺着目录树一级一级递归查找，返回目标文件的inode。注意，如果解析的如果是相对路径的话，当前目录需要从**进程 PCB** 中的 pwd 属性中获取。
+
+**重要接口**
+
+```c
+static char* skipelem(char *path, char *name)
+```
+
+该函数用于解析路径。它将下一个的路径元素从path移除，移动到name，返回指向那个元素的指针。*path=='\0'时就说明已经解析完成
+
+> Examples:
+>
+> skipelem("a/bb/c", name) = "bb/c", setting name = "a"
+>
+> skipelem("///a//bb", name) = "bb", setting name = "a"
+>
+> skipelem("a", name) = "", setting name = "a"
+>
+> skipelem("", name) = skipelem("////", name) = 0
+
+```c
+static struct inode* namex(char *path, int nameiparent, char *name)
+```
+
+这个函数根据路径返回 inode，比如说路径/a/b/c，如果 nameiparent 有效，则返回文件 b 的 inode，如果 nameiparent 无效，则返回文件 c 的 inode。这个函数主要是对路径解析函数 skipelem()和查找目录项函数 dirlookup() 函数的运用，根据路径查找文件的步骤大致如下：
+
+- 获取当前目录的 inode
+- 根据 inode 获取目录文件
+- 在该目录文件下根据文件名查找文件/目录
+- 循环上述过程直到文件被找到
+
+注意几个条件判断：
+
+- `(path = skipelem(path, name)) != 0`，当 pathpathpath 为空字符串的才返回 0，也就是说 `skipelem("", name) = 0`。 path 指向一个空字符串，并不是说 path 本身为空
+- `if(nameiparent && *path == '\0')`，pathpathpath 为空字符串的时候也就是 "" 的时候 `*path = '\0'`。
+
+```c
+struct inode* namei(char *path)
+struct inode* nameiparent(char *path, char *name)
+//这两个函数通过调用namex,返回路径对应的inode。
+```
+
+
+
+#### 7、文件描述符层（file.c，file.h）
+
+Unix系统一个著名的设计哲学就是”Everything is a file”，这句话更准确地说是”Everything is a file descriptor”。上文所提的inode数据结构用于抽象文件系统中的文件和目录，而文件描述符除了抽象文件之外，还能抽象包含Pipe、Socket之类的其他IO，成为了一种**通用的I/O接口**。
+
+**数据结构**
+
+```c
+struct file {
+  enum { FD_NONE, FD_PIPE, FD_INODE, FD_DEVICE } type;
+  int ref; // reference count
+  char readable;
+  char writable;
+  struct pipe *pipe; // FD_PIPE
+  struct inode *ip;  // FD_INODE and FD_DEVICE
+  uint off;          // FD_INODE
+  short major;       // FD_DEVICE
+};
+```
+
+从中可见，一个file数据结构既可以表示一个inode，也可以表示一个pipe。多个file数据结构可以抽象同一个inode，但是Offset可以不同。系统所有的打开文件都在**全局文件描述符表**ftable中，ftable数据结构的声明如下
+
+```c
+struct {
+  struct spinlock lock;
+  struct file file[NFILE];
+} ftable;
+```
+
+从中可以看出Xv6最多支持同时打开100(`NFILE`)个文件，从`struct proc`中可以看出Xv6中每个进程最多同时可以打开16(`NOFILE`)个文件。
+
+```c
+// Per-process state
+struct proc {
+  struct spinlock lock;
+
+  // p->lock must be held when using these:
+  enum procstate state;        // Process state
+  void *chan;                  // If non-zero, sleeping on chan
+  int killed;                  // If non-zero, have been killed
+  int xstate;                  // Exit status to be returned to parent's wait
+  int pid;                     // Process ID
+
+  // wait_lock must be held when using this:
+  struct proc *parent;         // Parent process
+
+  // these are private to the process, so p->lock need not be held.
+  uint64 kstack;               // Virtual address of kernel stack
+  uint64 sz;                   // Size of process memory (bytes)
+  pagetable_t pagetable;       // User page table
+  struct trapframe *trapframe; // data page for trampoline.S
+  struct context context;      // swtch() here to run process
+  struct file *ofile[NOFILE];  // Open files
+  struct inode *cwd;           // Current directory
+  char name[16];               // Process name (debugging)
+};
+```
+
+对File数据结构的基本操作包括`filealloc()`, `filedup()`, `fileclose()`, `fileread()`, `filewrite()`和`filestat()`。命名风格与Unix提供的接口一致，因此从名字很容易就能看出其基本功能。
+
+对于Inode类型的file而言，上述操作的实现依赖于inode的诸如`iread()`，`iwrite()`等基本操作。
+
+**重要接口**
+
+| 名称                                           | 功能                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------ |
+| `fileinit(void)`                               | 全局文件描述符表初始化                                       |
+| `filealloc(void)`                              | 分配一个file结构体                                           |
+| `filedup(struct file *f)`                      | 增加file f 的引用次数                                        |
+| `fileclose(struct file *f)`                    | 关闭文件(减少引用数，减到0就释放)                            |
+| `filestat(struct file *f, uint64 addr)`        | 返回文件元数据，addr是一个用户态虚拟地址，指向一个stat结构体 |
+| `fileread(struct file *f, uint64 addr, int n)` | 从file中读数据，addr是一个用户态虚拟地址，是读的目的地址     |
+| `fileread(struct file *f, uint64 addr, int n)` | 向file中写数据，addr是一个用户态虚拟地址，是写的源地址       |
+
+
+
+#### 8、系统调用(sysfile.c，syscall.c)
+
+利用上一层的实现，大多数系统调用的实现都是比较直接的。Xv6中支持的文件相关系统调用列表如下
+
+| 名称           | 功能                                           |
+| :------------- | :--------------------------------------------- |
+| `sys_link()`   | 为已有的inode创建一个新的名字                  |
+| `sys_unlink()` | 为已有的inode移除一个名字，可能会移除这个inode |
+| `sys_open()`   | 打开一个指定的文件描述符                       |
+| `sys_mkdir()`  | 创建一个新目录                                 |
+| `sys_mknod()`  | 创建一个新文件                                 |
+| `sys_chdir()`  | 改变进程当前目录                               |
+| `sys_fstat()`  | 改变文件统计信息                               |
+| `sys_read()`   | 读文件描述符                                   |
+| `sys_write()`  | 写文件描述符                                   |
+| `sys_dup()`    | 增加文件描述符的引用                           |
+
+绝大多数系统调用的语义都与Unix标准相同。例如
+
+```c
+uint64
+sys_read(void)
+{
+  struct file *f;
+  int n;
+  uint64 p;
+
+  argaddr(1, &p);
+  argint(2, &n);
+  if(argfd(0, 0, &f) < 0)
+    return -1;
+  return fileread(f, p, n);
+}
+```
+
+
+
+#### 9.总结
+
+FFS实现任务分解
+
+> 实现基于块组（block group）的磁盘组织结构，改进现有磁盘结构的性能，并验证其效果；
+
+（1）修改磁盘布局（fs.h,struct superblock）
+
+```
+//Disk layout:原布局
+[ boot block | super block | log | [inode blocks | free bit map | data blocks] 
+
+//柱面组
+[ boot block | super block | log | [inode blocks | free bit map | data blocks] (group 0)
+	   							 | [inode blocks | free bit map | data blocks] (group 1)
+								 | [inode blocks | free bit map | data blocks] (group 2)
+        | ... ]
+```
+
+
+
+> 基于块组结构，设计在磁盘上放置文件和目录以及相关元数据的策略，以提高性能，并验证其效果；
+
+目录的放置：
+
+找到分配数量少的柱面组（因为我们希望跨组平衡目录）和大量的自由 inode（因为我们希望随后能够分配一堆文件），并将目录数据和 inode 放在该分组中。
+
+文件的放置：
+
+首先，它确保（在一般情况下）将文件的数据块分配到**与其 inode 相同的组**中；
+
+其次， 它将位于同一目录中的所有文件，放在它们所在目录的柱面组中。
+
+> 实现对大文件的支持
+
+前 12 个直接块与 inode 放 在同一组中。每个后续的间接块，以及它指向的所有块都放在不同的组中。
