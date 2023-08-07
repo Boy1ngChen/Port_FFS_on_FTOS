@@ -408,7 +408,86 @@ struct inode* ialloc(uint dev, short type)
 
 **特别解释**：bread读出的一整块inode存放在data数组中，共有1024Byte。实际上这些数据是dinode，所以将地址bp->data强制转换为      struct dinode类型，这样原本的长度为BSIZE的data数组就变成了长度为BSIZE/sizeof(dinode)的磁盘inode数组，bp->data也就成了该数组的首地址。(struct dinode*)bp->data + inum%IPB计算的是当前inode的地址 。
 
+```c
+void ilock(struct inode *ip)
 ```
 
+该函数给传入的内存中的某个inode上锁，如果它本来就是有效的（即是从磁盘上读来的），就直接结束；如果它的valid位为0（例如，是ialloc刚刚分配的），就读出该inode在磁盘上的真实内容并且将valid为置为1.
+
+```cc
+void iunlock(struct inode *ip)
 ```
+
+该函数解除保护内存中inode条目ip的睡眠锁
+
+```c
+void iput(struct inode *ip)
+```
+
+该函数将对某个内存中inode的引用数（ip->ref）减少1，如果此时引用数等于0，且没有链接(link)，就将其从itable中回收。具体过程是调用itrunc将inode结构体中的12个直接指针和1个间接指针指向的块全部free掉，并把type和valid改为0，接着调用iupdate，把更改写入磁盘。由于该操作涉及磁盘读写，必须要在事务中进行。
+
+> // Common idiom: unlock, then put.由于此组合出现得很多，故将这两个函数进行打包封装成一个函数。
+>
+> void iunlockput(struct inode *ip)
+
+**与inode内容修改相关的函数**
+
+> //典型的顺序：
+>
+> ip = iget(dev, inum) 
+> ilock(ip)
+>
+> ----------------------------------------------
+>  /* ... 检查和修改ip->xxx ... */   =====>itrunc、iupdate对应这部分 （还有通过inode读取/写入文件的DATA，即iread/iwrite）
+>
+> ----------------------------------------------------
+>
+> iunlock(ip) 
+> iput(ip) 
+
+```c
+void iupdate(struct inode *ip)
+```
+
+该函数将一个被修改过的内存inode复制到磁盘中。实际上是根据ip->inum读取到应该写入的目标buf位置，bread之后将ip中的内容复制给它，然后调用log_write。一定要注意在上层由于要保证崩溃一致性，所有对磁盘内容的修改都应该在某个事物中进行，在此情景下，log_write代替了底层的bwrite。
+
+```c
+void itrunc(struct inode *ip)
+```
+
+该函数将某个inode从内存中回收，就跟回收链表差不多。末尾调用了iupdate，将对内存中inode的更改写入磁盘。
+
+```c
+static uint bmap(struct inode *ip, uint bn)
+```
+
+这时一个静态的工具函数，被readi和writei调用。**注意，这个函数是bmap(block mapping)，跟bitmap没有关系！**，并不是查询磁盘上某个inode是否空闲，而是查询内存中某个inode(ip)的所指向的第bn个块在磁盘上的实际块号（即ip->addrs[bn]）。
+
+> 一个Inode有12(`NDIRECT`)个直接映射的磁盘块，有128个间接映射的磁盘块（那个“+1”。1024/sizeof(addr)=128个），这些合计起来，Xv6系统支持的最大文件大小为（12+128）* 1024 = 140KB。**这说明 0 <= bn <= 12+128**
+
+如果bn<NDIRECT,说明该块是被直接指针指向的，把ip->addrs[bn]取出赋给临时变量uint addr，如果addr不等于0说明该块之前就在磁盘上了分配过了，直接返回；否则调用balloc在磁盘上分配一个新块，将其更新到ip->addr数组中，并返回新块在磁盘上的块号。分配失败直接返回0。如果bn>NDIRECT说明它是被间接指针指向的，这时也存在多种情况。这时如果要新分配一个block，会涉及到写磁盘（因为要改间接指针所指向的块的data，这个data就是一个128个uint组成的地址数组），要使用log_write。
+
+```c
+int readi(struct inode *ip, int user_dst, uint64 dst, uint off, uint n)
+//user_dst是一个状态位，为1时说明uint64 dst是一个虚拟地址，为0说明它是一个kernel地址
+//off要读的内容距离文件开始的offset，以byte为单位。
+//n是要读取的字节数
+//dst是读取到的数据存放的目标地址，比如一个发送缓冲区等。
+```
+
+该函数应该是通过传入的inode* ip，uint off和uint n，将相应的n Byte文件数据读入到dst开头的地址位置。**并不是读取文件元数据**（即磁盘上inode的内容）而是**通过inode读取其所指向的文件的数据内容**。大致方法是先计算出要读取的字节数（超过文件大小的话会截断，即读到文件末尾）然后通过bmap找到每次要读的内容在磁盘上的块号，接着使用bread读到缓存bp中，最后使用either_copyout复制到内存的目标位置。这是一个循环读取的过程，m就是每次读取的字节数，要不就是一个块(BSIZE),要不就是剩的部分。
+
+```c
+int writei(struct inode *ip, int user_src, uint64 src, uint off, uint n)
+```
+
+向ip所指向的文件中写数据。如果user_src=1说明src是一个用户态虚拟地址，否则就是内核地址，返回成功写入的字节数。如果返回值小于要求写入的字节数n，说明出现了某种错误。写入的流程基本上和读取一样（**either_copyout换成了either_copyin**），只是增加了log_write和最后的iupdate。增加iupdate是因为写入额外的数据后文件可能需要额外的block，进而使inode->addrs数组发生变化。
+
+> 在readi与writei这两个函数中，变量**off**的变化值得关注。它就像一个index或指针一样，一开始指向开始读取/写入的位置（离文件起始处的偏移），最后指向要读取/写入的数据的最后一个字节（离文件起始处的偏移）
+
+```c
+void stati(struct inode *ip, struct stat *st)
+```
+
+该函数只在file层被调用，这里暂时不表。
 
