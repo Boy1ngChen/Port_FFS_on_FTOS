@@ -14,12 +14,15 @@
 struct superblock {
   uint magic;        // Must be FSMAGIC
   uint size;         // Size of file system image (blocks)
-  uint nblocks;      // Number of data blocks
-  uint ninodes;      // Number of inodes.
   uint nlog;         // Number of log blocks
   uint logstart;     // Block number of first log block
-  uint inodestart;   // Block number of first inode block
   uint bmapstart;    // Block number of first free map block
+
+  uint groupstart;   // Block number of the first block in the first group
+  uint ngroups;      // Number of blocks per group
+  uint nblocks;      // Number of data blocks per group
+  uint ninodes;      // Number of inodes per group
+  uint numgroup      // Number of groups.
 };
 
 #define FSMAGIC 0x10203040
@@ -42,7 +45,13 @@ struct dinode {
 #define IPB           (BSIZE / sizeof(struct dinode))
 
 // Block containing inode i
-#define IBLOCK(i, sb)     ((i) / IPB + sb.inodestart)
+#define IBLOCK(i, sb)     (sb.groupstart + (i)/IPB + IGROUP(i, sb) * BSIZE)
+
+// Group containing inode i
+#define IGROUP(i, sb)     (i/sb.ninodes)
+
+// Group containing bit for block b
+#define BGROUP(b, sb)     ((b-sb.groupstart) / BGSIZE)
 
 // Bitmap bits per block
 #define BPB           (BSIZE*8)
