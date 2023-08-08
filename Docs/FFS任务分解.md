@@ -8,7 +8,7 @@
 
 ```
 //Disk layout:原布局
-[ boot block | super block | log | [inode blocks | free bit map | data blocks] 
+[ boot block | super block | log | inode blocks | free bit map | data blocks] 
 
 //柱面组
 [ boot block | super block | log | [inode blocks | free bit map | data blocks] (group 0)
