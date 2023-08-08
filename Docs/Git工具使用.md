@@ -71,7 +71,11 @@ git remote add origin [仓库地址] #建立本地仓库与远程仓库的连接
 git push -u origin [分支名] # 如 master
 ```
 
-![img](./figures/20.png)
+> 关于-u参数的解释
+>
+> 简单来说使用git push -u origin master以后就可以直接使用不带别的参数的git pull从之前push到的分支来pull。更详细的解说请参看StackOverflow：[http://stackoverflow.com/quest](https://link.zhihu.com/?target=http%3A//stackoverflow.com/questions/5697750/what-exactly-does-the-u-do-git-push-u-origin-master-vs-git-push-origin-ma)
+
+![](./figures/20.png)
 
 此后就可以在GitHub上看到我们提交的代码啦！
 
@@ -162,7 +166,8 @@ git pull origin master
 ```
 git add [文件路径]
 git commit -m "提交时的说明"
-git git push origin [分支名]
+git push origin [分支名]
+git pull origin master
 git reset --soft [版本号]
 git push origin [分支名] --force
 ```
