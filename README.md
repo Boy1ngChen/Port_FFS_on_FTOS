@@ -21,3 +21,9 @@
 （2）分解ffs实现的任务
 
 （3）对比学习xv6-ffs与xv6-riscv代码
+
+8.8
+
+（1）学习理解xv6-ffs，分析需要改的内容，开始coding（任务：将ffs移植到xv6上）
+
+（2）目标：修改磁盘布局为block group
