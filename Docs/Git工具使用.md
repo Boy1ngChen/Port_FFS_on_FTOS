@@ -107,7 +107,57 @@ git push origin [分支名] --force
 
 到这里，我们就可以把本地和远端的代码都回退到某一个指定的版本了。
 
-### 5、总结常用命令
+
+
+### 5、多人协作开发
+
+情景：学习完xv6文件系统的基本实现后，我准备一边在Windows下写Docs，一边在虚拟机上写代码+调试，所以在虚拟机上也加了一个ssh的key，连接上了远程仓库，fork了一个代码。但是当我改了一些东西准备push的时候，竟然报错了
+
+```
+$ git push origin master
+To git@github.com:qzmly100/repository-.git
+! [rejected] master -> master (fetch first)
+error: failed to push some refs to 'git@github.com:qzmly100/repository-.git'
+hint: Updates were rejected because the remote contains work that you do
+hint: not have locally. This is usually caused by another repository pushing
+hint: to the same ref. You may want to first integrate the remote changes
+hint: (e.g., 'git pull ...') before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+```
+
+上网查询后发现这是因为在不同的机器上做了提交。
+
+> 远程分支上存在本地分支中不存在的提交，往往是多人协作开发过程中遇到的问题，可以先`fetch`再`merge`，也就是`pull`，把远程分支上的提交合并到本地分支之后再`push`。
+>
+> 如果你确定远程分支上那些提交都不需要了，那么直接`git push origin master -f`，强行让本地分支覆盖远程分支。
+
+`git pull` 命令用于从远程获取代码并合并本地的版本。
+
+`git pull` 其实就是 `git fetch` 和 `git merge FETCH_HEAD` 的简写。
+
+命令格式如下：
+
+```
+git pull <远程主机名> <远程分支名>:<本地分支名>
+```
+
+**实例**
+
+将远程主机 origin 的 master 分支拉取过来，与本地的 brantest 分支合并。
+
+```
+git pull origin master:brantest
+```
+
+如果远程分支是与当前分支合并，则冒号后面的部分可以省略。
+
+```
+git pull origin master
+```
+
+上面命令表示，取回 origin/master 分支，再与本地的 brantest 分支合并。
+
+### 6、总结常用命令
 
 ```
 git add [文件路径]
