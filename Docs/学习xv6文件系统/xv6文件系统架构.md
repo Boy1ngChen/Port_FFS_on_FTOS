@@ -287,13 +287,29 @@ static void bzero(int dev, int bno) //将磁盘上编号为bno的块变为全0�
 static uint balloc(uint dev)
 ```
 
+分配一个全零的磁盘数据块，如果超过磁盘范围，返回0.这个函数实际上先遍历所有bitmap，找到一个为0的bit(意味着找到了一个为空闲的数据块)，修改bitmap(`bp->data[bi/8] |= m;`)，将修改的内容写回磁盘，然后返回那个空闲块的块号。
 
+> bi是bitmap中的"位"号。bp的data数组一个单元是1byte，追踪8个bit，所以这里的处理是data[bi/8]
+
+- 考虑每个块，从 0 到 sb.size
+
+  （文件系统中的块总数），这里用了嵌套循环：
+
+  - 外层循环读取 bitmap 的各个块
+
+  - 内层循环检查一个 bitmap 块里的所有 BPB 个位。
+
+    > 注意`m = 1 << (bi % 8);`这里相当于不断遍历bitmap块内的第0、1、2...7、0...7...bit
+
+- 若块对应的 bitmap 值为 0 则认为块空闲
+
+- 找到空闲的块就更新 bitmap 值，返回块
 
 ```c
 static void bfree(int dev, uint b)
 ```
 
-
+释放一个磁盘块。找到正确的 bitmap 块，清除其中对应的位
 
 #### 4、inode层（fs.h，fs.c，file.h）
 

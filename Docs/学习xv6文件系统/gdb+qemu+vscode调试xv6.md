@@ -95,4 +95,3 @@ set riscv use-compressed-breakpoints yes
 5、F5开始调试！
 
 ![image-20230803160945556](./figures/vscode调试内核.png)
-
