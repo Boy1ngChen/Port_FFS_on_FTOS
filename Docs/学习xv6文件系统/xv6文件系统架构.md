@@ -268,6 +268,31 @@ void end_op(void)
 
 在每次文件系统系统调用的末尾被调用，仅当事务中最后一个操作完成时可以提交。
 
+#### 3.9 block层（数据块的分配与释放,fs.c）
+
+**重要接口**
+
+```c
+//初始化
+static void readsb(int dev, struct superblock *sb) //调用bread将磁盘上的超级块读入内存
+void fsinit(int dev) //文件系统初始化，做了2件事:首先读入sb，然后初始化日志
+
+//block层工具函数
+static void bzero(int dev, int bno) //将磁盘上编号为bno的块变为全0然后写回。
+```
+
+分配/释放磁盘上的数据块
+
+```c
+static uint balloc(uint dev)
+```
+
+
+
+```c
+static void bfree(int dev, uint b)
+```
+
 
 
 #### 4、inode层（fs.h，fs.c，file.h）
@@ -652,15 +677,15 @@ struct proc {
 
 **重要接口**
 
-| 名称                                           | 功能                                                         |
-| ---------------------------------------------- | ------------------------------------------------------------ |
-| `fileinit(void)`                               | 全局文件描述符表初始化                                       |
-| `filealloc(void)`                              | 分配一个file结构体                                           |
-| `filedup(struct file *f)`                      | 增加file f 的引用次数                                        |
-| `fileclose(struct file *f)`                    | 关闭文件(减少引用数，减到0就释放)                            |
-| `filestat(struct file *f, uint64 addr)`        | 返回文件元数据，addr是一个用户态虚拟地址，指向一个stat结构体 |
-| `fileread(struct file *f, uint64 addr, int n)` | 从file中读数据，addr是一个用户态虚拟地址，是读的目的地址     |
-| `fileread(struct file *f, uint64 addr, int n)` | 向file中写数据，addr是一个用户态虚拟地址，是写的源地址       |
+| 名称                                            | 功能                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| `fileinit(void)`                                | 全局文件描述符表初始化                                       |
+| `filealloc(void)`                               | 分配一个file结构体                                           |
+| `filedup(struct file *f)`                       | 增加file f 的引用次数                                        |
+| `fileclose(struct file *f)`                     | 关闭文件(减少引用数，减到0就释放)                            |
+| `filestat(struct file *f, uint64 addr)`         | 返回文件元数据，addr是一个用户态虚拟地址，指向一个stat结构体 |
+| `fileread(struct file *f, uint64 addr, int n)`  | 从file中读数据，addr是一个用户态虚拟地址，是读的目的地址     |
+| `filewrite(struct file *f, uint64 addr, int n)` | 向file中写数据，addr是一个用户态虚拟地址，是写的源地址       |
 
 
 
@@ -698,58 +723,3 @@ sys_read(void)
   return fileread(f, p, n);
 }
 ```
-
-
-
-#### 9.总结
-
-FFS实现任务分解
-
-> 实现基于块组（block group）的磁盘组织结构，改进现有磁盘结构的性能，并验证其效果；
-
-（1）修改磁盘布局（fs.h,struct superblock）
-
-```
-//Disk layout:原布局
-[ boot block | super block | log | [inode blocks | free bit map | data blocks] 
-
-//柱面组
-[ boot block | super block | log | [inode blocks | free bit map | data blocks] (group 0)
-	   							 | [inode blocks | free bit map | data blocks] (group 1)
-								 | [inode blocks | free bit map | data blocks] (group 2)
-        | ... ]
-```
-
-
-
-> 基于块组结构，设计在磁盘上放置文件和目录以及相关元数据的策略，以提高性能，并验证其效果；
->
-> OSTEP：
->
-> 目录的放置：
->
-> **找到分配数量少的柱面组**（因为我们希望跨组平衡目录）和大量的自由 inode（因为我们希望随后能够分配一堆文件），并将目录数据和 inode 放在该分组中。
->
-> 文件的放置：
->
-> 首先，它确保（在一般情况下）将**文件的数据块**分配到**与其 inode 相同的组**中；
->
-> 其次， 它将位于同一目录中的所有文件，放在它们所在目录的柱面组中。
-
-（1）实现函数fdgroup(int dev)，寻找分配数量少的柱面组（也就是说，会有很多自由inode）
-
-（2）修改ialloc和balloc，使得它们能够将某个数据块/inode分配到某个特定的柱面组中
-
-（3）修改IBLOCK，因为inode在磁盘上的分布不同了
-
-（4）可能要修改bmap、writei，readi......
-
-**(主要修改inode层以及与block有关的函数==>fs.h，fs.c)**
-
-> 实现对大文件的支持
->
-> OSTEP:前 12 个直接块与 inode 放在同一组中。每个后续的间接块，以及它指向的所有块都放在不同的组中。
-
-（1）实现函数，动态监测某个inode所指向的文件的大小，一旦超过了若干块（例如12），启动大文件策略
-
-（2）实现函数，对大文件的放置策略做特殊处理（写一个函数，调用修改后的ialloc与balloc实现大文件的放置策略）
