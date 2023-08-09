@@ -270,7 +270,7 @@ balloc(int used)
   used -= sb.datastart + sb.groupstart;
   while(used > 0) {
     groupused = used > sb.ndata ? sb.ndata:used;
-    printf("balloc: first %d datablocks in group %d have been allocated\n", sb.ndata, gno);
+    printf("balloc: first %d datablocks in group %d have been allocated\n", groupused, gno);
     assert(groupused <= sb.ndata);
     bzero(buf, BSIZE);
     for(i = 0; i < used; i++){

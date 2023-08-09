@@ -27,32 +27,16 @@
 //Number of groups
 #define NGROUPS 10
 
-//Disk layout:
-
-//[ boot block | super block | log | bitmap | [inode blocks | data blocks] (group 0)
-//	   												              | [inode blocks | data blocks] (group 1)
-//														              | [inode blocks | data blocks] (group 2)
-//        | ... ]
-
-/*
-struct superblock {
-  uint magic;        // Must be FSMAGIC
-  uint size;         // Size of file system image (blocks)
-  uint nlog;         // Number of log blocks
-  uint logstart;     // Block number of first log block
-  uint bmapstart;    // Block number of first free map block
-
-  uint groupstart;   // Block number of the first block in the first group
-  uint ngroups;      // Number of blocks per group
-  uint nblocks;      // Number of data blocks per group
-  uint ninodes;      // Number of inodes per group
-  uint numgroup      // Number of groups.
-};
-*/
-int nbitmap = FSSIZE / (BSIZE * 8) + 1;
+// Disk layout:
+//[ boot block | super block | log | [inode blocks | free bit map | data blocks] (group 0)
+//	   							               | [inode blocks | free bit map | data blocks] (group 1)
+//								                 | [inode blocks | free bit map | data blocks] (group 2)
+//| ... ]
+int nbmap = FSSIZE / (BSIZE * 8) + 1;
 int ninodeblocks = NINODES / IPB + 1; //Number of inode blocks per group
 int nlog = LOGSIZE;
-int nblocks; // Number of data blocks per group
+int nmeta;     // Number of meta blocks (boot, sb, nlog, inode, bitmap)
+int ngroups;   // Number of total group blocks
 
 int fsfd;
 struct superblock sb;
@@ -115,21 +99,34 @@ int main(int argc, char *argv[])
     die(argv[1]);
 
   // 1 fs block = 1 disk sector
-  nblocks = BGSIZE - ninodeblocks;
+  nmeta = 2 + nlog;
+  ngroups = FSSIZE - nmeta - (FSSIZE - nmeta)%BGSIZE; // drop the tail blocks
+  printf("total num of group blocks %d\n", ngroups);
 
   sb.magic = FSMAGIC;
   sb.size = xint(FSSIZE);
-  sb.nblocks = xint(nblocks);
-  sb.ninodes = xint(NINODES);
-  sb.nlog = xint(nlog);
+
   sb.logstart = xint(2);
-  sb.bmapstart = xint(2 + nlog);
-  sb.groupstart = xint(2 + nlog + nbitmap);
+  sb.nlog = xint(nlog);
 
-  printf("[boot, super, log blocks %u,[bmapstart: %u] bitmap blocks %u][groupstart: %u][inode blocks %u,data blocks %u]...total %d\n",
-           nlog, sb.bmapstart, nbitmap, sb.groupstart, ninodeblocks, nblocks, FSSIZE);
+  sb.groupstart = xint(2 + nlog);
+  sb.ngroups = xint(ngroups);
+  sb.groupnum = xint(ngroups/BGSIZE);
+  
+  sb.inode_off = xint(ninodeblocks);
+  sb.ninodes = xint(ninodeblocks);
+  sb.inodenum = xint(NINODES);
+  
+  sb.nbmap = xint(nbmap);
+  sb.bmap_off = xint(ninodeblocks);
 
-  freeblock = 2 + nlog +  nbitmap + ninodeblocks; // the first free block that we can allocate
+  sb.data_off = xint(ninodeblocks + nbmap);
+  sb.ndata = xint(BGSIZE - ninodeblocks - nbmap);
+  
+  printf("[ boot block | super block | log %u |\n\t\tgroup start %u\t[inode blocks %u | free bit map %u | data blocks %u]\n groupnum %u total %u ]\n",
+    nlog, 2+nlog, ninodeblocks, nbmap, sb.ndata, sb.groupnum, FSSIZE);
+
+  freeblock = sb.groupstart + sb.data_off; // the first free block that we can allocate
 
   for (i = 0; i < FSSIZE; i++)
     wsect(i, zeroes);
@@ -255,23 +252,31 @@ void balloc(int used)
 {
   uchar buf[BSIZE];
   int i;
+  int groupused;
+  int gno = 0;
+  
+  used -= sb.data_off + sb.groupstart;
+  while(used > 0) {
+    groupused = used > sb.ndata ? sb.ndata:used;
+    printf("balloc: first %d datablocks in group %d have been allocated\n", groupused, gno);
+    assert(groupused <= sb.ndata);
+    bzero(buf, BSIZE);
+    for(i = 0; i < used; i++){
+      buf[i/8] = buf[i/8] | (0x1 << (i%8));
+    }
+    printf("balloc: write bitmap block at sector %d\n", sb.groupstart + sb.bmap_off + gno*BGSIZE);
+    wsect(sb.groupstart + sb.bmap_off + gno*BGSIZE, buf);
 
-  printf("balloc: first %d blocks have been allocated\n", used);
-  assert(used < BSIZE * 8);
-  bzero(buf, BSIZE);
-  for (i = 0; i < used; i++)
-  {
-    buf[i / 8] = buf[i / 8] | (0x1 << (i % 8));
+    gno ++;
+    used -= groupused;
   }
-  printf("balloc: write bitmap block at sector %d\n", sb.bmapstart);
-  wsect(sb.bmapstart, buf);
 }
 
 #define min(a, b) ((a) < (b) ? (a) : (b))
 
 void iappend(uint inum, void *xp, int n)
 {
-  char *p = (char *)xp;
+  char *p = (char*)xp;
   uint fbn, off, n1;
   struct dinode din;
   char buf[BSIZE];
@@ -280,32 +285,37 @@ void iappend(uint inum, void *xp, int n)
 
   rinode(inum, &din);
   off = xint(din.size);
-  // printf("append inum %d at off %d sz %d\n", inum, off, n);
-  while (n > 0)
-  {
+  printf("append inum %d at off %d sz %d\n", inum, off, n);
+  while(n > 0){
     fbn = off / BSIZE;
     assert(fbn < MAXFILE);
-    if (fbn < NDIRECT)
-    {
-      if (xint(din.addrs[fbn]) == 0)
-      {
-        din.addrs[fbn] = xint(freeblock++);
+    if(fbn < NDIRECT){
+      if(xint(din.addrs[fbn]) == 0){
+        din.addrs[fbn] = xint(freeblock);
+        if(freeblock >= sb.groupstart + (BGROUP(freeblock, sb)+1)*BGSIZE - 1) {
+          freeblock = sb.groupstart + (BGROUP(freeblock, sb)+1)*BGSIZE + sb.data_off;
+        }
+        freeblock ++;
       }
       x = xint(din.addrs[fbn]);
-    }
-    else
-    {
-      if (xint(din.addrs[NDIRECT]) == 0)
-      {
-        din.addrs[NDIRECT] = xint(freeblock++);
+    } else {
+      if(xint(din.addrs[NDIRECT]) == 0){
+        din.addrs[NDIRECT] = xint(freeblock);
+        if(freeblock >= sb.groupstart + (BGROUP(freeblock, sb)+1)*BGSIZE - 1) {
+          freeblock = sb.groupstart + (BGROUP(freeblock, sb)+1)*BGSIZE + sb.data_off;
+        }
+        freeblock ++;
       }
-      rsect(xint(din.addrs[NDIRECT]), (char *)indirect);
-      if (indirect[fbn - NDIRECT] == 0)
-      {
-        indirect[fbn - NDIRECT] = xint(freeblock++);
-        wsect(xint(din.addrs[NDIRECT]), (char *)indirect);
+      rsect(xint(din.addrs[NDIRECT]), (char*)indirect);
+      if(indirect[fbn - NDIRECT] == 0){
+        indirect[fbn - NDIRECT] = xint(freeblock);
+        if(freeblock >= sb.groupstart + (BGROUP(freeblock, sb)+1)*BGSIZE - 1) {
+          freeblock = sb.groupstart + (BGROUP(freeblock, sb)+1)*BGSIZE + sb.data_off;
+        }
+        freeblock ++;
+        wsect(xint(din.addrs[NDIRECT]), (char*)indirect);
       }
-      x = xint(indirect[fbn - NDIRECT]);
+      x = xint(indirect[fbn-NDIRECT]);
     }
     n1 = min(n, (fbn + 1) * BSIZE - off);
     rsect(x, buf);

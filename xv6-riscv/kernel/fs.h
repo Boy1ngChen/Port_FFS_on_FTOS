@@ -6,11 +6,11 @@
 #define BSIZE 1024  // block size
 
 // Disk layout:
-
 //[ boot block | super block | log | [inode blocks | free bit map | data blocks] (group 0)
 //	   							 | [inode blocks | free bit map | data blocks] (group 1)
-//								 | [inode blocks | free bit map | data blocks] (group 2)
+//								   | [inode blocks | free bit map | data blocks] (group 2)
 //| ... ]
+
 // mkfs computes the super block and builds an initial file system. The
 // super block describes the disk layout:
 struct superblock {
@@ -21,7 +21,7 @@ struct superblock {
   uint nlog;         // Number of log blocks
 
   uint groupstart;   // Block number of the first block in the first group
-  uint ngroups;      // Number of blocks per group
+  uint ngroups;      // Number of total group blocks 
   uint groupnum;     // Number of groups.
   
   uint inode_off;    // Block offset of first inode block in group
@@ -32,7 +32,7 @@ struct superblock {
   uint nbmap;        // Number of bitmap blocks per group
 
   uint data_off;     // Block offset of first data block in group
-  uint nblocks;      // Number of data blocks per group
+  uint ndata;        // Number of data blocks per group
 };
 
 #define FSMAGIC 0x10203040
