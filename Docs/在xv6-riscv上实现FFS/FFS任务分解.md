@@ -58,12 +58,14 @@
 ```
 //数据结构和宏（fs.h，mkfs.c，param.h......）
 superblock
+BGSIZE
+FSSIZE
 IGROUP
 IBLOCK
 BGROUP
 BBLOCK
 //函数
-mkfs
+mkfs.c中的balloc与iappend
 ```
 
 (2)文件与目录的放置策略(sysfile.c)
