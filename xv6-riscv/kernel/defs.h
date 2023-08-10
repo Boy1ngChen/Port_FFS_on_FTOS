@@ -36,9 +36,13 @@ int             filewrite(struct file*, uint64, int n);
 
 // fs.c
 void            fsinit(int);
+// functions of group
+int		        igno(int inum);							// make IGROUP(inum, sb) accessible to sysfile.c
+int		        groupnum(int dev);						// make sb.groupnum accessible to sysfile.c
+int		        fdgroup(int dev);						// find a most empty group, 0 means no empty group
 int             dirlink(struct inode*, char*, uint);
 struct inode*   dirlookup(struct inode*, char*, uint*);
-struct inode*   ialloc(uint, short);
+struct inode*   iallocg(uint, short,int);
 struct inode*   idup(struct inode*);
 void            iinit();
 void            ilock(struct inode*);

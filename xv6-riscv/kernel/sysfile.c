@@ -245,60 +245,102 @@ bad:
 static struct inode*
 create(char *path, short type, short major, short minor)
 {
+  //printf("create\n");
+  
   struct inode *ip, *dp;
   char name[DIRSIZ];
-
   if((dp = nameiparent(path, name)) == 0)
     return 0;
-
   ilock(dp);
+  
+  //printf("name:%s type:%d\n",name,type);
+  
+  // T_FILE in the same group with parent
+  // T_DIR in the emptist neighbour group
 
-  if((ip = dirlookup(dp, name, 0)) != 0){
-    iunlockput(dp);
+  if (type == T_FILE) {
+    int gno = igno(dp->inum); // assume having only one disk
+    printf("gno: %d\n", gno);
+    // exist inode having the same name
+    if((ip = dirlookup(dp, name, 0)) != 0){
+      iunlockput(dp);
+      ilock(ip);
+      if(type == T_FILE && ip->type == T_FILE)
+        return ip;
+      iunlockput(ip);
+      return 0;
+    }
+
+    // inode alloc error
+    while ((ip = iallocg(dp->dev, type, gno)) == 0) {
+        gno ++;
+        if(gno >= groupnum(dp->dev)) {
+          gno = 0;
+        }
+        if(gno == igno(dp->inum)) {
+          panic("create: ialloc");
+        }
+    }
+    
+    printf("alloc file inum %d\n", ip->inum);
+
     ilock(ip);
-    if(type == T_FILE && (ip->type == T_FILE || ip->type == T_DEVICE))
-      return ip;
-    iunlockput(ip);
-    return 0;
+    ip->major = major;
+    ip->minor = minor;
+    ip->nlink = 1;
+    iupdate(ip);
   }
+  else{
+    //printf("enter else\n");
+    int empty_gno = fdgroup(dp->dev);
+    printf("empty_gno: %d\n", empty_gno);
+    // no empty group
+    if(empty_gno == 0) {
+      empty_gno = igno(dp->inum);
+    }
+    // exist inode having the same name
+    if((ip = dirlookup(dp, name, 0)) != 0){
+      iunlockput(dp);
+      ilock(ip);
+      if(type == T_FILE && ip->type == T_FILE)
+        return ip;
+      iunlockput(ip);
+      return 0;
+    }
 
-  if((ip = ialloc(dp->dev, type)) == 0){
-    iunlockput(dp);
-    return 0;
+    // inode alloc error
+    while ((ip = iallocg(dp->dev, type, empty_gno)) == 0) {
+        empty_gno ++;
+        if(empty_gno >= groupnum(dp->dev)) {
+          empty_gno = 0;
+        }
+        if(empty_gno == igno(dp->inum)) {
+          panic("create: ialloc");
+        }
+    }
+
+    ilock(ip);
+    ip->major = major;
+    ip->minor = minor;
+    ip->nlink = 1;
+    iupdate(ip);
+
+
+    if(type == T_DIR){  // Create . and .. entries.
+      dp->nlink++;  // for ".."
+      iupdate(dp);
+      // No ip->nlink++ for ".": avoid cyclic ref count.
+      if(dirlink(ip, ".", ip->inum) < 0 || dirlink(ip, "..", dp->inum) < 0)
+          panic("create dots");
+    }
   }
-
-  ilock(ip);
-  ip->major = major;
-  ip->minor = minor;
-  ip->nlink = 1;
-  iupdate(ip);
-
-  if(type == T_DIR){  // Create . and .. entries.
-    // No ip->nlink++ for ".": avoid cyclic ref count.
-    if(dirlink(ip, ".", ip->inum) < 0 || dirlink(ip, "..", dp->inum) < 0)
-      goto fail;
-  }
-
+  
   if(dirlink(dp, name, ip->inum) < 0)
-    goto fail;
-
-  if(type == T_DIR){
-    // now that success is guaranteed:
-    dp->nlink++;  // for ".."
-    iupdate(dp);
-  }
+    panic("create: dirlink");
 
   iunlockput(dp);
 
   return ip;
-
- fail:
-  // something went wrong. de-allocate ip.
-  ip->nlink = 0;
-  iupdate(ip);
-  iunlockput(ip);
-  iunlockput(dp);
-  return 0;
 }
 
 uint64

@@ -25,11 +25,12 @@
 // there should be one superblock per disk device, but we run with
 // only one device
 struct superblock sb; 
-
+struct buf bufzero; 
 // Read the super block.
 static void
 readsb(int dev, struct superblock *sb)
 {
+  memset(bufzero.data, 0, sizeof(bufzero.data));
   struct buf *bp;
 
   bp = bread(dev, 1);
@@ -58,20 +59,62 @@ bzero(int dev, int bno)
   brelse(bp);
 }
 
+// Groups
+
+// get gno of inum
+int
+igno (int inum) {
+  return IGROUP(inum, sb);
+}
+
+// get group number
+int groupnum (int dev) {
+  return sb.groupnum;
+}
+
+// find a most empty group
+// 0 means no empty group
+int
+fdgroup(int dev)
+{
+  int inum;
+  struct buf *bp;
+  int allempty;
+
+  for(int gno = 0; gno < sb.groupnum; gno ++) {
+    inum = (gno==0) ? 1 : gno*sb.inodenum;
+    allempty = 0;
+    for(; inum < (gno+1)*sb.inodenum; inum ++) {
+      bp = bread(dev, IBLOCK(inum, sb));
+      if(memcmp(bp->data, bufzero.data, sizeof(bufzero.data)) == 0) {
+        allempty = 1;
+        brelse(bp);
+        break;
+      }
+      brelse(bp);
+    }
+    if(allempty == 1) {
+      return gno;
+    }
+  }
+
+  return -1; //not found
+}
+
 // Blocks.
 
-// Allocate a zeroed disk block.
+// Allocate a zeroed disk block in a particular group.
 // returns 0 if out of disk space.
-static uint
-balloc(uint dev)
+static uint ballocg(uint dev, int gno)
 {
   int b, bi, m;
   struct buf *bp;
 
   bp = 0;
-  for(b = 0; b < sb.size; b += BPB){
+  b = sb.groupstart + gno*BGSIZE; 
+  for(; b < sb.groupstart + (gno+1)*BGSIZE; b += BPB){
     bp = bread(dev, BBLOCK(b, sb));
-    for(bi = 0; bi < BPB && b + bi < sb.size; bi++){
+    for(bi = 0; bi < BPB && b + bi < sb.groupstart + (gno+1)*BGSIZE; bi++){
       m = 1 << (bi % 8);
       if((bp->data[bi/8] & m) == 0){  // Is block free?
         bp->data[bi/8] |= m;  // Mark block in use.
@@ -83,7 +126,8 @@ balloc(uint dev)
     }
     brelse(bp);
   }
-  printf("balloc: out of blocks\n");
+  // 0 means no block can be alloc in this group
+  printf("no free data block in group %d\n", gno);
   return 0;
 }
 
@@ -95,7 +139,8 @@ bfree(int dev, uint b)
   int bi, m;
 
   bp = bread(dev, BBLOCK(b, sb));
-  bi = b % BPB;
+  //bi = b % BPB;
+  bi = ((b - sb.groupstart) % BGSIZE - sb.data_off) % BPB;
   m = 1 << (bi % 8);
   if((bp->data[bi/8] & m) == 0)
     panic("freeing free block");
@@ -191,30 +236,33 @@ iinit()
 
 static struct inode* iget(uint dev, uint inum);
 
-// Allocate an inode on device dev.
+// Allocate an inode in a particular block group on device dev.
 // Mark it as allocated by  giving it type type.
 // Returns an unlocked but allocated and referenced inode,
 // or NULL if there is no free inode.
 struct inode*
-ialloc(uint dev, short type)
+iallocg(uint dev, short type, int gno)
 {
   int inum;
   struct buf *bp;
   struct dinode *dip;
 
-  for(inum = 1; inum < sb.ninodes; inum++){
+  inum = (gno == 0)?1:(gno)*sb.inodenum; 
+    
+  for(; inum < (gno+1)*sb.inodenum; inum++){
     bp = bread(dev, IBLOCK(inum, sb));
-    dip = (struct dinode*)bp->data + inum%IPB;
+    dip = (struct dinode*)bp->data + inum%sb.inodenum%IPB;
     if(dip->type == 0){  // a free inode
       memset(dip, 0, sizeof(*dip));
       dip->type = type;
       log_write(bp);   // mark it allocated on the disk
       brelse(bp);
+      // cprintf("---- alloc inode %d, gno %d\n", inum, gno);
       return iget(dev, inum);
     }
     brelse(bp);
   }
-  printf("ialloc: no inodes\n");
+  // 0 means no block can be alloc in this group
   return 0;
 }
 
@@ -229,7 +277,7 @@ iupdate(struct inode *ip)
   struct dinode *dip;
 
   bp = bread(ip->dev, IBLOCK(ip->inum, sb));
-  dip = (struct dinode*)bp->data + ip->inum%IPB;
+  dip = (struct dinode*)bp->data + ip->inum%sb.inodenum%IPB;
   dip->type = ip->type;
   dip->major = ip->major;
   dip->minor = ip->minor;
@@ -302,7 +350,7 @@ ilock(struct inode *ip)
 
   if(ip->valid == 0){
     bp = bread(ip->dev, IBLOCK(ip->inum, sb));
-    dip = (struct dinode*)bp->data + ip->inum%IPB;
+    dip = (struct dinode*)bp->data + ip->inum%sb.inodenum%IPB;
     ip->type = dip->type;
     ip->major = dip->major;
     ip->minor = dip->minor;
@@ -385,33 +433,59 @@ bmap(struct inode *ip, uint bn)
   uint addr, *a;
   struct buf *bp;
 
+  int gno = IGROUP(ip->inum, sb);
+
   if(bn < NDIRECT){
-    if((addr = ip->addrs[bn]) == 0){
-      addr = balloc(ip->dev);
-      if(addr == 0)
-        return 0;
-      ip->addrs[bn] = addr;
+    if((addr = ip->addrs[bn]) == 0) {
+      ip->addrs[bn] = addr = ballocg(ip->dev, gno);
+      // no data block in this group
+      while(addr == 0) {
+        gno ++;
+        if(gno >= sb.groupnum)
+          gno = 0;
+        if(gno == IGROUP(ip->inum, sb)+1)
+          panic("bmap no data block");
+        ip->addrs[bn] = addr = ballocg(ip->dev, gno);
+      }
     }
+    //cprintf("bmap NDIRECT inum %d gno %d\n", ip->inum, gno);
     return addr;
   }
   bn -= NDIRECT;
 
   if(bn < NINDIRECT){
     // Load indirect block, allocating if necessary.
-    if((addr = ip->addrs[NDIRECT]) == 0){
-      addr = balloc(ip->dev);
-      if(addr == 0)
-        return 0;
-      ip->addrs[NDIRECT] = addr;
+    if((addr = ip->addrs[NDIRECT]) == 0) {
+      ip->addrs[NDIRECT] = addr = ballocg(ip->dev, gno);
+      // no data block in this group
+      while(addr == 0) {
+        gno ++;
+        if(gno >= sb.groupnum)
+          gno = 0;
+        if(gno == IGROUP(ip->inum, sb)+1)
+          panic("bmap no data block");
+        ip->addrs[NDIRECT] = addr = ballocg(ip->dev, gno);
+      }
+      //cprintf("bmap NINDIRECT inum %d gno %d\n", ip->inum, gno);
     }
+
     bp = bread(ip->dev, addr);
     a = (uint*)bp->data;
+    gno = IGROUP(ip->inum, sb) ;
     if((addr = a[bn]) == 0){
-      addr = balloc(ip->dev);
-      if(addr){
-        a[bn] = addr;
-        log_write(bp);
+      a[bn] = addr = ballocg(ip->dev, gno);
+      // no data block in this group
+      while(addr == 0) {
+        gno ++;
+        if(gno >= sb.groupnum)
+          gno = 0;
+        if(gno == IGROUP(ip->inum, sb)+1)
+          panic("bmap no data block");
+        a[bn] = addr = ballocg(ip->dev, gno);
       }
+      //cprintf("bmap A[bn] inum %d gno %d\n", ip->inum, gno);
+
+      log_write(bp);
     }
     brelse(bp);
     return addr;
@@ -419,6 +493,7 @@ bmap(struct inode *ip, uint bn)
 
   panic("bmap: out of range");
 }
+
 
 // Truncate inode (discard contents).
 // Caller must hold ip->lock.

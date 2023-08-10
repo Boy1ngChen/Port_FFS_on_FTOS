@@ -67,7 +67,7 @@ struct dinode {
 #define BPB           (BSIZE*8)
 
 // Block of free map containing bit for block b
-#define BBLOCK(b, sb) ((((b-sb.groupstart) % BGSIZE - sb.data_off) / BPB) + sb.groupstart + sb.bmap_off + BGROUP(b, sb)*BGSIZE)
+#define BBLOCK(b, sb) ((b / BPB) + sb.groupstart + sb.bmap_off + BGROUP(b, sb)*BGSIZE)
 
 // Directory is a file containing a sequence of dirent structures.
 #define DIRSIZ 14
