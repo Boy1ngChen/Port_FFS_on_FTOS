@@ -291,9 +291,7 @@ static uint balloc(uint dev)
 
 > bi是bitmap中的"位"号。bp的data数组一个单元是1byte，追踪8个bit，所以这里的处理是data[bi/8]
 
-- 考虑每个块，从 0 到 sb.size
-
-  （文件系统中的块总数），这里用了嵌套循环：
+- 考虑每个块，从 0 到 sb.size（文件系统中的块总数），这里用了嵌套循环：
 
   - 外层循环读取 bitmap 的各个块
 

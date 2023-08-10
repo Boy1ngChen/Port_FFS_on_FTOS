@@ -160,11 +160,47 @@ iappend(rootino, &de, sizeof(de));
 
 ![image-20230808172404366](./figures/8.png)
 
-最后，调用read通过文件描述符一块一块地读取用户程序的内容，再调用iappend将用户程序写入fs.img的指定位置。
+调用read通过文件描述符一块一块地读取用户程序的内容，再调用iappend将用户程序写入fs.img的指定位置。
 
 ```c
 while ((cc = read(fd, buf, sizeof(buf))) > 0)
       iappend(inum, buf, cc);
+```
+
+最后一步：调用balloc写**全局**的bitmap
+
+```c
+void balloc(int used)
+{
+  uchar buf[BSIZE];
+  int i;
+  int groupused;
+  int gno = 0;
+  
+  used -= sb.data_off + sb.groupstart;
+  while(used > 0) {
+    groupused = used > sb.ndata ? sb.ndata:used;
+    printf("balloc: first %d datablocks in group %d have been allocated\n", groupused, gno);
+    assert(groupused <= sb.ndata);
+    bzero(buf, BSIZE);
+    for(i = 0; i < used; i++){
+      buf[i/8] = buf[i/8] | (0x1 << (i%8));
+    }
+    printf("balloc: write bitmap block at sector %d\n", sb.groupstart + sb.bmap_off + gno*BGSIZE);
+    wsect(sb.groupstart + sb.bmap_off + gno*BGSIZE, buf);
+
+    gno ++;
+    used -= groupused;
+  }
+}
+```
+
+核心在这里,将所有制作fs.img时分配的块全都标记为占用，包括前面的元数据块（而不只是数据块）
+
+```c
+for(i = 0; i < used; i++){
+      buf[i/8] = buf[i/8] | (0x1 << (i%8));
+    }
 ```
 
 现在整个文件系统变成了这样：
