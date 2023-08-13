@@ -2,7 +2,7 @@
 
 ### 1、分析
 
-**part 1**
+#### part 1
 
 > 实现基于块组（block group）的磁盘组织结构，改进现有磁盘结构的性能，并验证其效果；
 
@@ -19,7 +19,7 @@
 
 
 
-**part 2**
+#### part 2
 
 > 基于块组结构，设计在磁盘上放置文件和目录以及相关元数据的策略，以提高性能，并验证其效果；
 >
@@ -35,11 +35,11 @@
 >
 > 其次， 它将位于同一目录中的所有文件，放在它们所在目录的柱面组中。
 
-**自顶向下地分析**，即从系统调用到底层实现。
+分析整个inode层的所有函数，查看调用关系（详见`修改文件放置策略.md`）。
 
 
 
-**part 3**
+#### part 3（待实现）
 
 > 实现对大文件的支持
 >
@@ -67,25 +67,31 @@ IBLOCK
 BGROUP
 BBLOCK
 //函数
-mkfs.c中的balloc与iappend
+balloc
+iappend
 ```
 
 (2)文件与目录的放置策略(sysfile.c)
 
 ```
-//函数
-create（创建文件和目录）
-int igno (int inum)
-groupnum()
-fdgroup()
+//修改
 balloc-->ballocg
-bfree(修改)
-iinit(修改)
+bfree
 ialloc-->iallocg
-ilock(修改)
-bmap(修改)
+iupdate
+ilock
+bmap
+create
+//新增
+igno					
+groupnum;						
+fdgroup;	
 ```
 
 (3)对大文件的支持
 
 思路：检测文件大小或修改**调用过writei的地方**
+
+
+
+**最后：记得修改defs.h里的函数声明**
