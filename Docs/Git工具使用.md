@@ -6,7 +6,7 @@
 
 下载git on Windows，将Download/Git/bin加入用户环境变量，将Git/cmd与Git/bin加入系统环境变量
 
-![image-20230803102857151](.\FS_Port_exercise\Docs\figures\11.png)
+![11](./figures/11.png)
 
 ### 2、创建本地仓库并提交项目
 
