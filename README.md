@@ -1,6 +1,14 @@
 # 在FTOS上实现FFS快速文件系统
 
-进度：
+### 简介
+
+(1)xv6-ffs-master:在xv6-x86上实现FFS(Github上找的)
+
+(1)xv6-riscv:在xv6-riscv上实现FFS(参考1实现的，稍微改了一下。FTOS跟它很像)
+
+(3)FTOS:待完成，建议参考xv6-riscv文件夹下的实现以及Docs中的“学习xv6文件系统”与“在xv6-riscv上实现FFS”
+
+### 进度
 
 8.3 
 
