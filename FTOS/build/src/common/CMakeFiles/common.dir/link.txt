@@ -1,2 +1,0 @@
-/usr/bin/ar qc libcommon.a CMakeFiles/common.dir/bitmap.c.o CMakeFiles/common.dir/defines.c.o CMakeFiles/common.dir/format.c.o CMakeFiles/common.dir/list.c.o CMakeFiles/common.dir/rc.c.o CMakeFiles/common.dir/spinlock.c.o CMakeFiles/common.dir/string.c.o
-/usr/bin/ranlib libcommon.a

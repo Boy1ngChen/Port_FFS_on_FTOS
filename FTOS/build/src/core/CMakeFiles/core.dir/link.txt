@@ -1,2 +1,0 @@
-/usr/bin/ar qc libcore.a CMakeFiles/core.dir/arena.c.o CMakeFiles/core.dir/char_device.c.o CMakeFiles/core.dir/console.c.o CMakeFiles/core.dir/container.c.o CMakeFiles/core.dir/exec.c.o CMakeFiles/core.dir/physical_memory.c.o CMakeFiles/core.dir/proc.c.o CMakeFiles/core.dir/sched.c.o CMakeFiles/core.dir/sched_simple.c.o CMakeFiles/core.dir/sleeplock.c.o CMakeFiles/core.dir/syscall.c.o CMakeFiles/core.dir/sysfile.c.o CMakeFiles/core.dir/sysproc.c.o CMakeFiles/core.dir/sysproc_my.c.o CMakeFiles/core.dir/trap.c.o CMakeFiles/core.dir/virtual_memory.c.o
-/usr/bin/ranlib libcore.a

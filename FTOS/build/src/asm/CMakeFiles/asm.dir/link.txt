@@ -1,2 +1,0 @@
-/usr/bin/ar cr libasm.a CMakeFiles/asm.dir/exception_vector.S.o CMakeFiles/asm.dir/swtch.S.o CMakeFiles/asm.dir/trap.S.o 
-/usr/bin/ranlib libasm.a

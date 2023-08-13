@@ -1,1 +1,0 @@
-aarch64-none-linux-gnu-gcc -specs /home/user/Desktop/lib14/build/src/user/../../musl-gcc.specs 	-std=gnu99 	-MMD -MP 	-static 	-fno-plt -fno-pic -fpie 	-z max-page-size=4096 	-s CMakeFiles/sh.dir/sh/main.c.o -o sh 
