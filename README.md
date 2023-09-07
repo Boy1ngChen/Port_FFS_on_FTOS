@@ -4,9 +4,11 @@
 
 (1)xv6-ffs-master:在xv6-x86上实现FFS(Github上找的)
 
-(1)xv6-riscv:在xv6-riscv上实现FFS(参考1实现的，稍微改了一下。FTOS跟它很像)
+(2)xv6:在xv6-x86上实现FFS(Github上找的)(更全面，有测试代码)
 
-(3)FTOS:待完成，建议参考xv6-riscv文件夹下的实现以及Docs中的“学习xv6文件系统”与“在xv6-riscv上实现FFS”
+(3)xv6-riscv:在xv6-riscv上实现FFS(参考2实现的，稍微改了一下。FTOS跟它很像)
+
+(4)FTOS:已完成，参考xv6文件夹下的实现。
 
 ### 进度
 
