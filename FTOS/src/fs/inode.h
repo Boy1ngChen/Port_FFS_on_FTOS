@@ -30,7 +30,7 @@ typedef struct InodeTree {
 
     // allocate a new zero-initialized inode on disk.
     // return a non-zero inode number if allocation succeeds. Otherwise `alloc` panics.
-    usize (*alloc)(OpContext *ctx, InodeType type);
+    usize (*alloc)(OpContext *ctx, InodeType type, usize parent_inode_no);
 
     // acquire the lock of `inode`.
     void (*lock)(Inode *inode);
@@ -119,3 +119,13 @@ void init_inodes(const SuperBlock *sblock, const BlockCache *cache);
 Inode *namei(const char *path, OpContext *ctx);
 Inode *nameiparent(const char *path, char *name, OpContext *ctx);
 void stati(Inode *ip, struct stat *st);
+
+typedef struct file {
+    enum { FD_NONE, FD_PIPE, FD_INODE } type;
+    int ref;
+    char readable;
+    char writable;
+    struct pipe *pipe;
+    Inode *ip;
+    usize off;
+} File;

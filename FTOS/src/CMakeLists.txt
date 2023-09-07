@@ -45,6 +45,10 @@ add_subdirectory(fs)
 set(kernel_name kernel8)
 add_executable(${kernel_name}.elf main.c start.S)
 
+# MODIFIED
+
+# DONE
+
 target_link_libraries(${kernel_name}.elf core fs asm driver aarch64 common user)
 
 # because there's a cyclic dependency between core and fs, we need to link them

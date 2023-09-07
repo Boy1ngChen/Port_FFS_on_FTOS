@@ -91,6 +91,7 @@ void runcmd(struct cmd *cmd) {
             ecmd = (struct execcmd *)cmd;
             if (ecmd->argv[0] == 0)
                 exit(0);
+            //printf("ecmd,argv[0] = %s\n",ecmd->argv[0]);
             execv(ecmd->argv[0], ecmd->argv);
             fprintf(stderr, "exec %s failed\n", ecmd->argv[0]);
             break;
@@ -187,7 +188,10 @@ int main(int argc, char *argv[]) {
             continue;
         }
         if (fork1() == 0)
+        {
+            //printf("cmd is %s\n",buf);
             runcmd(parsecmd(buf));
+        }
         wait(NULL);
     }
 }

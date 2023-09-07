@@ -187,6 +187,7 @@ int sys_fstatat() {
     Inode *ip;
     OpContext ctx;
     bcache.begin_op(&ctx);
+    // printf("here-sys_fstatat in sysfile.c?\n");
     if ((ip = namei(path, &ctx)) == 0) {
         bcache.end_op(&ctx);
         return -1;
@@ -200,6 +201,89 @@ int sys_fstatat() {
     return 0;
 }
 
+// Is the directory dp empty except for "." and ".." ?
+static int
+isdirempty(Inode *dp)
+{
+  int off;
+  struct dirent de;
+
+  for(off=2*sizeof(de); off< dp->entry.num_bytes; off+=sizeof(de)){
+    if(inodes.read(dp,(u64)&de, off, sizeof(de)) != sizeof(de))
+      PANIC("isdirempty: readi");
+    if(de.inode_no != 0)
+      return 0;
+  }
+  return 1;
+}
+
+int sys_unlinkat(void)
+{
+  Inode *ip, *dp;
+  struct dirent de;
+  char name[FILE_NAME_MAX_LENGTH];
+  char* path;
+  u32 off;
+  
+  if(argstr(1, &path) < 0)
+    return -1;
+
+  OpContext ctx;
+  bcache.begin_op(&ctx);
+
+  if((dp = nameiparent(path, name, &ctx)) == 0){
+    bcache.end_op(&ctx);
+    return -1;
+  }
+
+  inodes.lock(dp);
+  
+  // Cannot unlink "." or "..".
+  if(strncmp(name, ".",FILE_NAME_MAX_LENGTH) == 0 || strncmp(name, "..",FILE_NAME_MAX_LENGTH) == 0)
+    goto bad;
+
+  ip = inodes.get(inodes.lookup(dp, name, (usize *)&off));
+  if(ip == 0)
+    goto bad;
+  
+  inodes.lock(ip);
+
+  if(ip->entry.num_links < 1)
+    PANIC("unlink: num_links < 1");
+
+  if(ip->entry.type == INODE_DIRECTORY && !isdirempty(ip)){
+    inodes.unlock(ip);
+    inodes.put(&ctx, ip);
+    goto bad;
+  }
+  memset(&de, 0, sizeof(de));
+  if(inodes.write(&ctx,dp,(u64)&de,off,sizeof(de)) != sizeof(de))
+    PANIC("unlink: inodes.write");
+  if(ip->entry.type == INODE_DIRECTORY){
+    dp->entry.num_links--;
+    inodes.sync(&ctx, dp, 0);
+  }
+  
+  inodes.unlock(dp);
+  inodes.put(&ctx, dp);
+  
+  ip->entry.num_links--;
+  inodes.sync(&ctx, ip, 1);
+  
+  inodes.unlock(ip);
+  inodes.put(&ctx, ip);
+ 
+  bcache.end_op(&ctx);
+
+  return 0;
+
+bad:
+  inodes.unlock(dp);
+  inodes.put(&ctx, dp);
+  bcache.end_op(&ctx);
+  return -1;
+}
+
 Inode *create(char *path, short type, short major, short minor, OpContext *ctx) {
     /* TODO: Your code here. */
     u32 off;
@@ -209,6 +293,7 @@ Inode *create(char *path, short type, short major, short minor, OpContext *ctx) 
     if ((dp = nameiparent(path, name, ctx)) == 0) {
         return 0;
     }
+    // printf("name: %s\n", name);
     inodes.lock(dp);
     if (inodes.lookup(dp, name, (usize *)&off) != 0) {
         ip = inodes.get(inodes.lookup(dp, name, (usize *)&off));
@@ -222,7 +307,8 @@ Inode *create(char *path, short type, short major, short minor, OpContext *ctx) 
         inodes.put(ctx, ip);
         return 0;
     }
-    if ((ip = inodes.get(inodes.alloc(ctx, (u16)type))) == 0) {
+    // printf("in sysfile.c:create 226\n");
+    if ((ip = inodes.get(inodes.alloc(ctx, (u16)type, dp->inode_no))) == 0) {
         PANIC("create: inodes.alloc");
     }
     inodes.lock(ip);
@@ -245,6 +331,7 @@ Inode *create(char *path, short type, short major, short minor, OpContext *ctx) 
 }
 
 int sys_openat() {
+    //printf("enter sysfile.c: sys_openat\n");
     char *path;
     int dirfd, fd, omode;
     struct file *f;
@@ -273,6 +360,7 @@ int sys_openat() {
             return -1;
         }
     } else {
+    	// printf("here-sys_openat in sysfile.c?\n");
         if ((ip = namei(path, &ctx)) == 0) {
             bcache.end_op(&ctx);
             return -1;
@@ -306,6 +394,7 @@ int sys_openat() {
 }
 
 int sys_mkdirat() {
+    //printf("enter sysfile.c: mkdirat\n");
     i32 dirfd, mode;
     char *path;
     Inode *ip;
@@ -333,6 +422,7 @@ int sys_mkdirat() {
 }
 
 int sys_mknodat() {
+    // printf("enter sysfile.c: mknodat\n");
     Inode *ip;
     char *path;
     i32 dirfd, major, minor;
@@ -353,6 +443,7 @@ int sys_mknodat() {
         return -1;
     }
     inodes.unlock(ip);
+
     inodes.put(&ctx, ip);
     bcache.end_op(&ctx);
     return 0;

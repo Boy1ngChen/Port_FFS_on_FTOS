@@ -14,10 +14,30 @@ static const SuperBlock *sblock;
 static const BlockCache *cache;
 static Arena arena;
 
-// return which block `inode_no` lives on.
-static INLINE usize to_block_no(usize inode_no) {
-    return sblock->inode_start + (inode_no / (INODE_PER_BLOCK));
-}
+// MODIFIED
+// block group containing inode i
+#define to_block_group_no(inode_no) ((inode_no-1) / (sblock->inodes_per_block_group))
+
+// starting block of block group containing inode i
+#define to_start_block_no(inode_no) (sblock->block_group_start + to_block_group_no(inode_no) * (sblock->block_group_size))
+
+// starting block of block group given block group number
+#define to_block_group_start_block_no(block_group_no) ((sblock->block_group_start) + block_group_no * (sblock->block_group_size))
+
+// block containing inode i
+#define to_block_no(inode_no) (to_start_block_no(inode_no) + inode_no % (sblock->inode_blocks_per_block_group))
+
+// first inode of the given block group
+#define first_inode(block_group_no) (block_group_no * (sblock->inodes_per_block_group)+1)
+
+// which group a block is in
+#define in_block_group_no(block_no) ((block_no - (sblock->block_group_start)) / (sblock->block_group_size))
+
+// block of free map containing bit for block b
+#define bit_map_block_no(block_no) (in_block_group_no(block_no)*sblock->block_group_size + sblock->inode_blocks_per_block_group + ((block_no - (sblock->block_group_meta)) % sblock->block_group_size) / BIT_PER_BLOCK)
+
+// offset bit inside bitmap block that contains bit for block b
+#define bit_offset(block_no) ((block_no - sblock->block_group_start - sblock->block_group_meta) % BIT_PER_BLOCK)
 
 // return the pointer to on-disk inode.
 static INLINE InodeEntry *get_entry(Block *block, usize inode_no) {
@@ -33,6 +53,48 @@ static INLINE u32 *get_addrs(Block *block) {
 static INLINE void set_flag(bool *flag) {
     if (flag != NULL)
         *flag = true;
+}
+
+// return the block number of the least utilized block group to be used whenever a new directory is created
+usize least_utilized_block_group() {
+    usize least_utilized_block_group_no = 0;
+    usize least_utilized_blocks_num = sblock->block_group_size;
+
+    for (usize i = 0; i < sblock->num_block_groups; i ++) {
+        usize first_block = to_block_group_start_block_no(i);
+        usize b = first_block + sblock->block_group_meta;
+
+        usize allocated_blocks_num = 0;
+        usize block_no;
+        for ( ; b < first_block + sblock->block_group_size; b += BIT_PER_BLOCK) {
+            // get the bit map block
+            //usize block_no = bit_map_block_no(b);
+            block_no = bit_map_block_no(b);
+            Block *block = cache->acquire(block_no);
+
+            BitmapCell *bitmap = (BitmapCell *)block->data;
+            for (usize j = 0; j < BIT_PER_BLOCK && i + j < sblock->num_blocks; j++) {
+                if (bitmap_get(bitmap, j)) {
+                    ++allocated_blocks_num;
+                }
+            }
+            cache->release(block);
+        }
+        if(allocated_blocks_num > 0)
+        {
+            printf("=========================================================\n");
+            printf("block group num: %d\n", i);
+            printf("bit map block num: %d\n", block_no);
+            printf("allocated_blocks_num: %d\n", allocated_blocks_num);
+        }
+        if (allocated_blocks_num < least_utilized_blocks_num) {
+            least_utilized_blocks_num = allocated_blocks_num;
+            least_utilized_block_group_no = i;
+        }
+    }
+    printf("=========================================================\n");
+    printf("found : the least occupied group is %d,prepare to alloc the new dir there\n",least_utilized_block_group_no);
+    return least_utilized_block_group_no;
 }
 
 // initialize inode tree.
@@ -61,22 +123,78 @@ static void init_inode(Inode *inode) {
 }
 
 // see `inode.h`.
-static usize inode_alloc(OpContext *ctx, InodeType type) {
-    assert(type != INODE_INVALID);
+// static usize inode_alloc(OpContext *ctx, InodeType type) {
+//     assert(type != INODE_INVALID);
 
-    for (usize ino = 1; ino < sblock->num_inodes; ino++) {
-        usize block_no = to_block_no(ino);
+//     for (usize ino = 1; ino < sblock->num_inodes; ino++) {
+//         usize block_no = to_block_no(ino);
+//         Block *block = cache->acquire(block_no);
+//         InodeEntry *inode = get_entry(block, ino);
+
+//         if (inode->type == INODE_INVALID) {
+//             memset(inode, 0, sizeof(InodeEntry));
+//             inode->type = type;
+//             cache->sync(ctx, block);
+//             cache->release(block);
+//             return ino;
+//         }
+
+//         cache->release(block);
+//     }
+
+//     PANIC("failed to allocate inode on disk");
+// }
+
+// MODIFIED
+static usize inode_alloc(OpContext *ctx, InodeType type, usize parent_inode_no) {
+    usize until = sblock->num_inodes;
+    usize inode_no = 1;
+    if (type == INODE_DIRECTORY) {
+        printf("inode_alloc(): it is a INODE_DIRECTORY\n");
+        usize block_group = least_utilized_block_group();
+        inode_no = first_inode(block_group);
+        until = inode_no + sblock->inodes_per_block_group;
+        if (inode_no == 0) {
+            inode_no = 1;
+        }
+    } else if (type == INODE_REGULAR) {
+        printf("inode_alloc(): it is INODE_REGULAR\n");
+        usize block_group = to_block_group_no(parent_inode_no);
+        usize start = first_inode(block_group);
+        usize end = start + sblock->inodes_per_block_group;
+        if (start == 0) {
+            start = 1;
+        }
+        for (usize i = start; i < end; i ++) {
+            usize block_no = to_block_no(i);
+            Block *block = cache->acquire(block_no);
+            InodeEntry *inode = get_entry(block, i);
+
+            if (inode->type == INODE_INVALID) {
+                memset(inode, 0, sizeof(InodeEntry));
+                inode->type = type;
+                cache->sync(ctx, block);
+                cache->release(block);
+                printf("inode_alloc(): block group = %d, inode num = %d\n", block_group, i);
+                return i;
+            }
+            cache->release(block);
+        }
+    }
+
+    for ( ; inode_no < until; inode_no ++) {
+        usize block_no = to_block_no(inode_no);
         Block *block = cache->acquire(block_no);
-        InodeEntry *inode = get_entry(block, ino);
+        InodeEntry *inode = get_entry(block, inode_no);
 
         if (inode->type == INODE_INVALID) {
+            printf("inode_alloc(): it is INODE_DEVICE\n");
             memset(inode, 0, sizeof(InodeEntry));
             inode->type = type;
             cache->sync(ctx, block);
             cache->release(block);
-            return ino;
+            return inode_no;
         }
-
         cache->release(block);
     }
 
@@ -84,11 +202,12 @@ static usize inode_alloc(OpContext *ctx, InodeType type) {
 }
 
 // see `inode.h`.
+// MODIFIED
 static void inode_sync(OpContext *ctx, Inode *inode, bool do_write) {
-    usize block_no = to_block_no(inode->inode_no);
+    usize block_no = to_block_no(inode->inode_no);   
     Block *block = cache->acquire(block_no);
     InodeEntry *entry = get_entry(block, inode->inode_no);
-
+    
     if (inode->valid && do_write) {
         memcpy(entry, &inode->entry, sizeof(InodeEntry));
         cache->sync(ctx, block);
@@ -105,8 +224,9 @@ static void inode_lock(Inode *inode) {
     assert(inode->rc.count > 0);
     acquire_spinlock(&inode->lock);
 
-    if (!inode->valid)
+    if (!inode->valid) {
         inode_sync(NULL, inode, false);
+    }
     assert(inode->entry.type != INODE_INVALID);
 }
 
@@ -217,34 +337,93 @@ static void inode_put(OpContext *ctx, Inode *inode) {
 // the block number is returned.
 //
 // NOTE: caller must hold the lock of `inode`.
+// static usize inode_map(OpContext *ctx, Inode *inode, usize offset, bool *modified) {
+//     InodeEntry *entry = &inode->entry;
+//     usize index = offset / BLOCK_SIZE;
+
+//     if (index < INODE_NUM_DIRECT) {
+//         if (entry->addrs[index] == 0) {
+//             entry->addrs[index] = (u32)cache->alloc(ctx);
+//             set_flag(modified);
+//         }
+
+//         return entry->addrs[index];
+//     }
+
+//     index -= INODE_NUM_DIRECT;
+//     assert(index < INODE_NUM_INDIRECT);
+
+//     if (entry->indirect == 0) {
+//         entry->indirect = (u32)cache->alloc(ctx);
+//         set_flag(modified);
+//     }
+
+//     Block *block = cache->acquire(entry->indirect);
+//     u32 *addrs = get_addrs(block);
+
+//     if (addrs[index] == 0) {
+//         addrs[index] = (u32)cache->alloc(ctx);
+//         cache->sync(ctx, block);
+//         set_flag(modified);
+//     }
+
+//     usize addr = addrs[index];
+//     cache->release(block);
+//     return addr;
+// }
+
 static usize inode_map(OpContext *ctx, Inode *inode, usize offset, bool *modified) {
+    // 1. get the block group num of inode
+    usize block_group_no = to_block_group_no(inode->inode_no);
+    // 2. get index
     InodeEntry *entry = &inode->entry;
     usize index = offset / BLOCK_SIZE;
-
+    // 3. determine which block group to place the data block corresponding to the `index`
+    block_group_no += (index / INODE_NUM_DIRECT);
+    block_group_no = block_group_no % sblock->num_block_groups;
+    // 4. if index is a direct data block
     if (index < INODE_NUM_DIRECT) {
         if (entry->addrs[index] == 0) {
-            entry->addrs[index] = (u32)cache->alloc(ctx);
-            set_flag(modified);
+            u32 block_no = (u32)cache->alloc_in_block_group(ctx, block_group_no);
+            if (block_no != 0) {
+                entry->addrs[index] = block_no;
+                set_flag(modified);
+            } else {
+                entry->addrs[index] = (u32)cache->alloc(ctx);
+                set_flag(modified);
+            }
         }
-
         return entry->addrs[index];
     }
-
+    // 5. if index is an indirect data block
     index -= INODE_NUM_DIRECT;
     assert(index < INODE_NUM_INDIRECT);
-
+    // 5.1 load indirect block, allocating if necessary
     if (entry->indirect == 0) {
-        entry->indirect = (u32)cache->alloc(ctx);
-        set_flag(modified);
+        u32 block_no = (u32)cache->alloc_in_block_group(ctx, block_group_no);
+        if (block_no != 0) {
+            entry->indirect = block_no;
+            set_flag(modified);
+        } else {
+            entry->indirect = (u32)cache->alloc(ctx);
+            set_flag(modified);
+        }
     }
-
+    // 5.2 load data block corresponding to indirect data block and `index`
     Block *block = cache->acquire(entry->indirect);
     u32 *addrs = get_addrs(block);
 
     if (addrs[index] == 0) {
-        addrs[index] = (u32)cache->alloc(ctx);
-        cache->sync(ctx, block);
-        set_flag(modified);
+        u32 block_no = (u32)cache->alloc_in_block_group(ctx, block_group_no);
+        if (block_no != 0) {
+            addrs[index] = block_no;
+            cache->sync(ctx, block);
+            set_flag(modified);
+        } else {
+            addrs[index] = (u32)cache->alloc(ctx);
+            cache->sync(ctx, block);
+            set_flag(modified);
+        }     
     }
 
     usize addr = addrs[index];
@@ -412,15 +591,27 @@ static const char *skipelem(const char *path, char *name) {
  * Must be called inside a transaction since it calls iput().
  */
 static Inode *namex(const char *path, int nameiparent, char *name, OpContext *ctx) {
+    // FOR DEBUG
+    // printf("path in function namex: ");
+    // printf(path);
+    // printf("\n");
     Inode *ip, *next;
 
-    if (*path == '/')
+    if (*path == '/') {
+        // printf("path = '/'\n");
         ip = inodes.get(1);
-    else
+    } else {
+        // printf("path != '/'\n");
         ip = inodes.share(thiscpu()->proc->cwd);
-
+    }
+    // printf("ip: ");
+    // printf("%d", ip->inode_no);
+    // printf("\n");
+        
     while ((path = skipelem(path, name)) != 0) {
+    	// printf("here-namex in inode.c?\n");
         inodes.lock(ip);
+        // printf("no here\n");
         if (ip->entry.type != INODE_DIRECTORY) {
             inodes.unlock(ip);
             bcache.begin_op(ctx);
@@ -457,11 +648,13 @@ static Inode *namex(const char *path, int nameiparent, char *name, OpContext *ct
 }
 
 Inode *namei(const char *path, OpContext *ctx) {
+    // printf("here-namei in inode.c?\n");
     char name[FILE_NAME_MAX_LENGTH];
     return namex(path, 0, name, ctx);
 }
 
 Inode *nameiparent(const char *path, char *name, OpContext *ctx) {
+    // printf("here-nameiparent in inode.c?\n");
     return namex(path, 1, name, ctx);
 }
 
@@ -475,6 +668,7 @@ void stati(Inode *ip, struct stat *st) {
     st->st_ino = ip->inode_no;
     st->st_nlink = ip->entry.num_links;
     st->st_size = ip->entry.num_bytes;
+    st->st_type = ip->entry.type;
 
     switch (ip->entry.type) {
         case INODE_REGULAR: st->st_mode = S_IFREG; break;

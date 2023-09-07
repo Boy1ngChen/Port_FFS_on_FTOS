@@ -6,7 +6,7 @@
 #include <fs/defines.h>
 
 // maximum number of distinct blocks that one atomic operation can hold.
-#define OP_MAX_NUM_BLOCKS 10
+#define OP_MAX_NUM_BLOCKS 30
 
 // if the number of cached blocks is no less than this threshold, we can
 // evict some blocks in `acquire` to keep block cache small.
@@ -89,6 +89,7 @@ typedef struct BlockCache {
     // allocate a new zero-initialized block, by searching bitmap for a free block.
     // block number is returned.
     usize (*alloc)(OpContext *ctx);
+    usize (*alloc_in_block_group)(OpContext *ctx, usize block_group_no);
 
     // mark block at `block_no` is free in bitmap.
     void (*free)(OpContext *ctx, usize block_no);

@@ -15,7 +15,7 @@ typedef uint32_t uint;
 struct xv6_stat;
 #define stat  xv6_stat  // avoid clash with host struct stat
 #define sleep xv6_sleep
-// #include "../../../inc/fs.h"
+
 #include "../../fs/defines.h"
 #include "../../fs/inode.h"
 
@@ -28,26 +28,57 @@ struct xv6_stat;
     } while (0)
 #endif
 
-#define NINODES 200
-
-// Disk layout:
-// [ boot block | sb block | log | inode blocks | free bit map | data blocks ]
 #define BSIZE         BLOCK_SIZE
 #define LOGSIZE       LOG_MAX_SIZE
 #define NDIRECT       INODE_NUM_DIRECT
 #define NINDIRECT     INODE_NUM_INDIRECT
 #define DIRSIZ        FILE_NAME_MAX_LENGTH
 #define IPB           (BSIZE / sizeof(InodeEntry))
-#define IBLOCK(i, sb) ((i) / IPB + sb.inode_start)
 
-int nbitmap = FSSIZE / (BSIZE * 8) + 1;
-int ninodeblocks = NINODES / IPB + 1;
+
+
+// mkfs cache.c inode.c
+SuperBlock sb;
+
+// block group containing inode i
+#define to_block_group_no(inode_no) ((inode_no-1) / (sb.inodes_per_block_group))
+
+// starting block of block group containing inode i
+#define to_start_block_no(inode_no) (sb.block_group_start + to_block_group_no(inode_no) * (sb.block_group_size))
+
+// starting block of block group given block group number
+#define to_block_group_start_block_no(block_group_no) ((sb.block_group_start) + block_group_no * (sb.block_group_size))
+
+// block containing inode i
+#define to_block_no(inode_no) (to_start_block_no(inode_no) + inode_no % (sb.inode_blocks_per_block_group))
+
+// first inode of the given block group
+#define first_inode(block_group_no) (block_group_no * (sb.inodes_per_block_group)+1)
+
+// which group a block is in
+#define in_block_group_no(block_no) ((block_no - (sb.block_group_start)) / (sb.block_group_size))
+
+// block of free map containing bit for block b
+
+#define bit_map_block_no(block_no) (in_block_group_no(block_no)*sb.block_group_size + sb.inode_blocks_per_block_group + ((block_no - (sb.block_group_meta)) % sb.block_group_size) / BIT_PER_BLOCK)
+
+// offset bit inside bitmap block that contains bit for block b
+#define bit_offset(block_no) ((block_no - sb.block_group_start - sb.block_group_meta) % BIT_PER_BLOCK)
+
+
+#define NINODES 256 
+
+// Disk layout:
+//[ boot block | super block | log | [inode blocks | free bit map | data blocks] (group 0)
+//	   							   | [inode blocks | free bit map | data blocks] (group 1)
+//								   | [inode blocks | free bit map | data blocks] (group 2)
+//| ... ]
+
 int num_log_blocks = LOGSIZE;
 int nmeta;            // Number of meta blocks (boot, sb, num_log_blocks, inode, bitmap)
-int num_data_blocks;  // Number of data blocks
+int nblocks;          // blocks composing all block groups
 
 int fsfd;
-SuperBlock sb;
 char zeroes[BSIZE];
 uint freeinode = 1;
 uint freeblock;
@@ -85,6 +116,13 @@ int main(int argc, char *argv[]) {
     struct dirent de;
     char buf[BSIZE];
     InodeEntry din;
+    
+    int ninodes = NINODES % NBLOCKGROUPS == 0 ? NINODES : NINODES - (NINODES % NBLOCKGROUPS); // round down to nearest mutiple of NBLOCKGROUPS
+    int fssize = (FSSIZE - (2 + num_log_blocks)) % NBLOCKGROUPS == 0 ? FSSIZE : (FSSIZE - ((FSSIZE - (2 + num_log_blocks)) % NBLOCKGROUPS)); // round down
+    int bgroup_size = (fssize - (2+num_log_blocks)) / NBLOCKGROUPS;
+    int inode_blocks_per_bgroup = (((ninodes / NBLOCKGROUPS) - 1) / IPB) + 1;
+    int bmap_blocks_per_bgroup = (((bgroup_size - inode_blocks_per_bgroup) - 1) / BIT_PER_BLOCK) + 1;
+    int data_blocks_per_bgroup = bgroup_size - bmap_blocks_per_bgroup - inode_blocks_per_bgroup;
 
     static_assert(sizeof(int) == 4, "Integers must be 4 bytes!");
 
@@ -103,27 +141,33 @@ int main(int argc, char *argv[]) {
     }
 
     // 1 fs block = 1 disk sector
-    nmeta = 2 + num_log_blocks + ninodeblocks + nbitmap;
-    num_data_blocks = FSSIZE - nmeta;
+    nmeta = 2 + num_log_blocks;
+    nblocks = FSSIZE - nmeta;
 
-    sb.num_blocks = xint(FSSIZE);
-    sb.num_data_blocks = xint(num_data_blocks);
-    sb.num_inodes = xint(NINODES);
+    sb.num_blocks = xint(fssize);
+    sb.num_data_blocks = xint(nblocks);  // blocks composing all block groups
+    sb.num_inodes = xint(ninodes);
     sb.num_log_blocks = xint(num_log_blocks);
     sb.log_start = xint(2);
-    sb.inode_start = xint(2 + num_log_blocks);
-    sb.bitmap_start = xint(2 + num_log_blocks + ninodeblocks);
 
-    printf("nmeta %d (boot, super, log blocks %u inode blocks %u, bitmap blocks %u) blocks %d "
-           "total %d\n",
-           nmeta,
-           num_log_blocks,
-           ninodeblocks,
-           nbitmap,
-           num_data_blocks,
-           FSSIZE);
+    sb.num_block_groups = xint(NBLOCKGROUPS);
+    sb.block_group_start = xint(nmeta);
+    sb.block_group_size = xint(bgroup_size);
+    sb.inodes_per_block_group = xint(ninodes / NBLOCKGROUPS);
+    sb.inode_blocks_per_block_group = xint(inode_blocks_per_bgroup);
+    sb.bit_map_blocks_per_block_group = xint(bmap_blocks_per_bgroup);
+    sb.data_blocks_per_block_group = xint(data_blocks_per_bgroup);
+    sb.block_group_meta = xint(inode_blocks_per_bgroup + bmap_blocks_per_bgroup);
 
-    freeblock = nmeta;  // the first free block that we can allocate
+    printf("\nfs layout\n");
+    printf("fssize = %d, num of all data blocks = %d, num of inodes =  %d\n", fssize, nblocks, ninodes);
+    printf("nmeta %d (boot, super, log blocks %u)\n",nmeta, num_log_blocks);                    
+    printf("num of block groups is %d, size of each group is: %d\n",NBLOCKGROUPS, bgroup_size);
+    printf("inodes_per_bgroup is %d, inode_blocks_per_bgroup: %d\n",ninodes/NBLOCKGROUPS, inode_blocks_per_bgroup);
+    printf("bmap_blocks_per_bgroup: %d, data_blocks_per_bgroup: %d\n",bmap_blocks_per_bgroup, data_blocks_per_bgroup);
+    printf("group start = %d\n",sb.block_group_start);
+
+    freeblock = nmeta + inode_blocks_per_bgroup + bmap_blocks_per_bgroup; // the first free block that we can allocate
 
     for (i = 0; i < FSSIZE; i++)
         wsect(i, zeroes);
@@ -190,7 +234,7 @@ int main(int argc, char *argv[]) {
     din.num_bytes = xint(off);
     winode(rootino, &din);
 
-    balloc(freeblock);
+    //balloc(freeblock);
 
     exit(0);
 }
@@ -206,24 +250,28 @@ void wsect(uint sec, void *buf) {
     }
 }
 
+//MODIFIED
 void winode(uint inum, struct dinode *ip) {
     char buf[BSIZE];
     uint bn;
     struct dinode *dip;
-
-    bn = IBLOCK(inum, sb);
+    
+    bn = to_block_no(inum);
+    int start = to_start_block_no(inum);
+    printf("inum = %d,winode pos = %d\n",inum,bn);
     rsect(bn, buf);
     dip = ((struct dinode *)buf) + (inum % IPB);
     *dip = *ip;
     wsect(bn, buf);
 }
 
+//MODIFIED
 void rinode(uint inum, struct dinode *ip) {
     char buf[BSIZE];
     uint bn;
     struct dinode *dip;
 
-    bn = IBLOCK(inum, sb);
+    bn = to_block_no(inum);
     rsect(bn, buf);
     dip = ((struct dinode *)buf) + (inum % IPB);
     *ip = *dip;
@@ -240,6 +288,30 @@ void rsect(uint sec, void *buf) {
     }
 }
 
+void balloc(int used)
+{
+  uchar buf[BSIZE];
+  int i;
+  int groupused;
+  int gno = 0;
+  
+  used -= (sb.block_group_meta + sb.block_group_start);
+  while(used > 0) {
+    groupused = used > sb.data_blocks_per_block_group ? sb.data_blocks_per_block_group:used;
+    printf("balloc: first %d datablocks in group %d have been allocated\n", groupused, gno);
+    assert(groupused <= sb.data_blocks_per_block_group);
+    bzero(buf, BSIZE);
+    for(i = 0; i < used; i++){
+      buf[i/8] = buf[i/8] | (0x1 << (i%8));
+    }
+    printf("balloc: write bitmap block at sector %d\n", sb.block_group_start + sb.block_group_meta + gno*sb.block_group_size);
+    wsect(sb.block_group_start + sb.block_group_meta + gno*sb.block_group_size, buf);
+
+    gno ++;
+    used -= groupused;
+  }
+}
+
 uint ialloc(ushort type) {
     uint inum = freeinode++;
     struct dinode din;
@@ -250,20 +322,6 @@ uint ialloc(ushort type) {
     din.num_bytes = xint(0);
     winode(inum, &din);
     return inum;
-}
-
-void balloc(int used) {
-    uchar buf[BSIZE];
-    int i;
-
-    printf("balloc: first %d blocks have been allocated\n", used);
-    assert(used < BSIZE * 8);
-    bzero(buf, BSIZE);
-    for (i = 0; i < used; i++) {
-        buf[i / 8] = buf[i / 8] | (0x1 << (i % 8));
-    }
-    printf("balloc: write bitmap block at sector %d\n", sb.bitmap_start);
-    wsect(sb.bitmap_start, buf);
 }
 
 #define min(a, b) ((a) < (b) ? (a) : (b))
@@ -278,7 +336,8 @@ void iappend(uint inum, void *xp, int n) {
 
     rinode(inum, &din);
     off = xint(din.num_bytes);
-    // printf("append inum %d at off %d sz %d\n", inum, off, n);
+    //printf("append inum %d at off %d sz %d\n", inum, off, n);
+    
     while (n > 0) {
         fbn = off / BSIZE;
         assert(fbn < INODE_MAX_BLOCKS);
@@ -309,3 +368,4 @@ void iappend(uint inum, void *xp, int n) {
     din.num_bytes = xint(off);
     winode(inum, &din);
 }
+

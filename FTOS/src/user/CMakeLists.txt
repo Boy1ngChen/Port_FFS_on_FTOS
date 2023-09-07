@@ -33,10 +33,19 @@ add_custom_target(mkfs ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/mkfs)
 # add targets here if needed.
 set(user_binary_list
 	init
-	sh)
+	sh
+	ls
+	echo
+	cat
+	grep
+	mkdir
+	dir_test
+	file_test
+	big_file_test
+	)
 
 foreach(binary ${user_binary_list})
-	add_executable(${binary} ${CMAKE_CURRENT_SOURCE_DIR}/${binary}/main.c)
+	add_executable(${binary} ${CMAKE_CURRENT_SOURCE_DIR}/${binary}/main.c) 
 	add_dependencies(${binary} libc)
 endforeach(binary)
 

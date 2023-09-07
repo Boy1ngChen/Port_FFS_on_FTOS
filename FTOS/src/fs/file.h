@@ -9,15 +9,16 @@
 
 #define NFILE 100  // Open files per system
 
-typedef struct file {
-    enum { FD_NONE, FD_PIPE, FD_INODE } type;
-    int ref;
-    char readable;
-    char writable;
-    struct pipe *pipe;
-    Inode *ip;
-    usize off;
-} File;
+// move to inode.h
+// typedef struct file {
+//     enum { FD_NONE, FD_PIPE, FD_INODE } type;
+//     int ref;
+//     char readable;
+//     char writable;
+//     struct pipe *pipe;
+//     Inode *ip;
+//     usize off;
+// } File;
 
 void fileinit();
 struct file *filealloc();

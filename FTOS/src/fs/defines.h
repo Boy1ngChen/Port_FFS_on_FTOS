@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef DEFINES_H
+#define DEFINES_H
 #include <common/defines.h>
 
 /**
@@ -30,20 +32,50 @@ typedef u16 InodeType;
 
 #define BIT_PER_BLOCK (BLOCK_SIZE * 8)
 
-// disk layout:
-// [ MBR block | super block | log blocks | inode blocks | bitmap blocks | data blocks ]
-//
+// Disk layout:
+//[ boot block | super block | log | [inode blocks | free bit map | data blocks] (group 0)
+//	   							   | [inode blocks | free bit map | data blocks] (group 1)
+//								   | [inode blocks | free bit map | data blocks] (group 2)
+//| ... ]
 // `mkfs` generates the super block and builds an initial filesystem. The
 // super block describes the disk layout.
 typedef struct {
     u32 num_blocks;  // total number of blocks in filesystem.
-    u32 num_data_blocks;
+    u32 num_data_blocks;   // blocks composing all block groups
     u32 num_inodes;
     u32 num_log_blocks;  // number of blocks for logging, including log header.
     u32 log_start;       // the first block of logging area.
-    u32 inode_start;     // the first block of inode area.
-    u32 bitmap_start;    // the first block of bitmap area.
+    // u32 inode_start;     // the first block of inode area.
+    // u32 bitmap_start;    // the first block of bitmap area.
+
+    u32 num_block_groups;   // number of block groups
+    u32 block_group_start;  // block number of the first block of the first block group
+    u32 block_group_size;   // size of a block group
+    u32 inodes_per_block_group;
+    u32 inode_blocks_per_block_group;
+    u32 bit_map_blocks_per_block_group;
+    u32 data_blocks_per_block_group;
+    u32 block_group_meta; // Number of blocks for metadata per block group = inode_blocks_per_block_group + bit_map_blocks_per_block_group
 } SuperBlock;
+
+// SuperBlock sb;
+
+// FOR TEST
+// Used to hold information about a block group to be used with system call bgstat().
+struct bgstat {
+    u32 block_group_num;         // Block group number
+    u32 first_block_num; // Number of first block in this block group
+    u32 allocated_inodes; // Number of allocated inodes in this block group
+    u32 allocated_data_blocks; // Number of allocated data blocks in this block group
+};
+
+// Used to hold information about a file's blocks to be used with system call fbgstat().
+struct fbgstat {
+    u32 inode_num;          // Inode number
+    u32 inode_block_group_num;   // Block group number that the inode belongs to
+    u32 num_data_blocks;   // Number of data blocks allocated for this file
+    u32 data_block_bgroups[INODE_NUM_DIRECT + INODE_NUM_INDIRECT]; // Block group number of each data block in this group.
+};
 
 // `type == INODE_INVALID` implies this inode is free.
 typedef struct dinode {
@@ -73,4 +105,11 @@ typedef struct {
 } LogHeader;
 
 // mkfs only
-#define FSSIZE 1000  // Size of file system in blocks
+// #define FSSIZE 1000  // Size of file system in blocks
+#define LOGSIZE       LOG_MAX_SIZE
+#define FSSIZE       ((2048*32)+2+LOGSIZE)  // size of file system in blocks
+#define NBLOCKGROUPS 32  // number of block groups in the fs.
+// block group size = (FSSIZE - 2 - 30) / NBLOCKGROUPS
+// nmeta 123 (boot, super, log blocks 30 inode blocks 26, bitmap blocks 65) blocks 262053 total 262176
+
+#endif

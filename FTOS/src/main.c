@@ -31,8 +31,8 @@ void init_system_once() {
 
     vm_test();
     arena_test();
+    
     init_container();
-
     release_spinlock(&init_lock);
 }
 
