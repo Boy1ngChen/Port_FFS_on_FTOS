@@ -30,7 +30,7 @@ add_custom_command(
 	COMMAND cc ${CMAKE_CURRENT_SOURCE_DIR}/mkfs/main.c
 				-o ${CMAKE_CURRENT_BINARY_DIR}/mkfs
 				-I ${CMAKE_CURRENT_SOURCE_DIR}/..
-	DEPENDS "mkfs/main.c")
+	DEPENDS "mkfs/main.c" "../fs/defines.h")
 add_custom_target(mkfs ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/mkfs)
 
 # add targets here if needed.
@@ -58,7 +58,7 @@ add_custom_target(user_binaries
 add_custom_command(
     OUTPUT fs.img
     COMMAND ./mkfs fs.img ${user_binary_list}
-    DEPENDS mkfs user_binaries)
+    DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/mkfs ${user_binary_list})
 
 add_custom_target(fs-image ALL DEPENDS fs.img)
 

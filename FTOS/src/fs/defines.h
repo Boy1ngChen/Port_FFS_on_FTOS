@@ -112,4 +112,52 @@ typedef struct {
 // block group size = (FSSIZE - 2 - 30) / NBLOCKGROUPS
 // nmeta 123 (boot, super, log blocks 30 inode blocks 26, bitmap blocks 65) blocks 262053 total 262176
 
+// Shared FFS block-group layout helpers (used by kernel fs layer and host mkfs).
+static INLINE usize ffs_inode_group(const SuperBlock *sb, usize inode_no) {
+    return (inode_no - 1) / sb->inodes_per_block_group;
+}
+
+static INLINE usize ffs_group_start(const SuperBlock *sb, usize group_no) {
+    return sb->block_group_start + group_no * sb->block_group_size;
+}
+
+static INLINE usize ffs_group_first_inode(const SuperBlock *sb, usize group_no) {
+    return group_no * sb->inodes_per_block_group + 1;
+}
+
+static INLINE usize ffs_inode_block(const SuperBlock *sb, usize inode_no) {
+    usize group_no = ffs_inode_group(sb, inode_no);
+    usize group_idx = (inode_no - 1) % sb->inodes_per_block_group;
+    return ffs_group_start(sb, group_no) + group_idx / INODE_PER_BLOCK;
+}
+
+static INLINE usize ffs_inode_offset(const SuperBlock *sb, usize inode_no) {
+    usize group_idx = (inode_no - 1) % sb->inodes_per_block_group;
+    return group_idx % INODE_PER_BLOCK;
+}
+
+static INLINE usize ffs_block_group(const SuperBlock *sb, usize block_no) {
+    return (block_no - sb->block_group_start) / sb->block_group_size;
+}
+
+static INLINE usize ffs_group_bitmap_block(const SuperBlock *sb, usize group_no, usize bmap_idx) {
+    return ffs_group_start(sb, group_no) + sb->inode_blocks_per_block_group + bmap_idx;
+}
+
+static INLINE usize ffs_group_data_start(const SuperBlock *sb, usize group_no) {
+    return ffs_group_start(sb, group_no) + sb->block_group_meta;
+}
+
+static INLINE usize ffs_bitmap_block(const SuperBlock *sb, usize block_no) {
+    usize group_no = ffs_block_group(sb, block_no);
+    usize data_off = block_no - ffs_group_data_start(sb, group_no);
+    return ffs_group_bitmap_block(sb, group_no, data_off / BIT_PER_BLOCK);
+}
+
+static INLINE usize ffs_bitmap_offset(const SuperBlock *sb, usize block_no) {
+    usize group_no = ffs_block_group(sb, block_no);
+    usize data_off = block_no - ffs_group_data_start(sb, group_no);
+    return data_off % BIT_PER_BLOCK;
+}
+
 #endif

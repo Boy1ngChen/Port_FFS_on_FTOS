@@ -23,30 +23,6 @@ static usize log_used;   // number of log entries reserved/used by uncommitted a
 
 static usize op_count;  // number of outstanding atomic operations that are not ended by `end_op`.
 
-// block group containing inode i
-#define to_block_group_no(inode_no) ((inode_no-1) / (sblock->inodes_per_block_group))
-
-// starting block of block group containing inode i
-#define to_start_block_no(inode_no) (sblock->block_group_start + to_block_group_no(inode_no) * (sblock->block_group_size))
-
-// starting block of block group given block group number
-#define to_block_group_start_block_no(block_group_no) ((sblock->block_group_start) + block_group_no * (sblock->block_group_size))
-
-// block containing inode i
-#define to_block_no(inode_no) (to_start_block_no(inode_no) + inode_no % (sblock->inode_blocks_per_block_group))
-
-// first inode of the given block group
-#define first_inode(block_group_no) (block_group_no * (sblock->inodes_per_block_group)+1)
-
-// which group a block is in
-#define in_block_group_no(block_no) ((block_no - (sblock->block_group_start)) / (sblock->block_group_size))
-
-// block of free map containing bit for block b
-#define bit_map_block_no(block_no) (in_block_group_no(block_no)*sblock->block_group_size + sblock->inode_blocks_per_block_group + ((block_no - (sblock->block_group_meta)) % sblock->block_group_size) / BIT_PER_BLOCK)
-
-// offset bit inside bitmap block that contains bit for block b
-#define bit_offset(block_no) ((block_no - sblock->block_group_start - sblock->block_group_meta) % BIT_PER_BLOCK)
-
 // read the content from disk.
 static INLINE void device_read(Block *block) {
     device->read(block->block_no, block->data);
@@ -352,74 +328,51 @@ static void cache_end_op(OpContext *ctx) {
     }
 }
 
-// see `cache.h`.
-// hint: you can use `cache_acquire`/`cache_sync` to read/write blocks.
-static usize cache_alloc(OpContext *ctx) {
-    for (usize i = 0; i < sblock->num_block_groups; i ++) {
-        usize first_block = to_block_group_start_block_no(i);
-        usize b = first_block + sblock->block_group_meta;
-        for ( ; b < first_block + sblock->block_group_size; b += BIT_PER_BLOCK) {
-            // get the bit map block
-            usize block_no = bit_map_block_no(b);
-            Block *block = cache_acquire(block_no);
-
-            BitmapCell *bitmap = (BitmapCell *)block->data;
-            for (usize j = 0; j < BIT_PER_BLOCK && i + j < sblock->num_blocks; j++) {
-                if (!bitmap_get(bitmap, j)) {
-                    bitmap_set(bitmap, j);
-                    cache_sync(ctx, block);
-                    cache_release(block);
-
-                    block_no = i + j;
-                    block = cache_acquire(block_no);
-                    memset(block->data, 0, BLOCK_SIZE);
-                    cache_sync(ctx, block);
-                    cache_release(block);
-                    return block_no;
-                }
-            }
-            cache_release(block);
-        }
-    }
-    PANIC("cache_alloc: no free block");
-}
-
+// Allocate a zeroed data block within `block_group_no`, or return 0 if full.
 static usize cache_alloc_in_block_group(OpContext *ctx, usize block_group_no) {
-    usize i = block_group_no;
-    usize first_block = to_block_group_start_block_no(i);
-    usize b = first_block + sblock->block_group_meta;
-    for ( ; b < first_block + sblock->block_group_size; b += BIT_PER_BLOCK) {
-        // get the bit map block
-        usize block_no = bit_map_block_no(b);
-        Block *block = cache_acquire(block_no);
+    usize data_start = ffs_group_data_start(sblock, block_group_no);
+    usize total_data = sblock->data_blocks_per_block_group;
 
+    for (usize base = 0; base < total_data; base += BIT_PER_BLOCK) {
+        usize bmap_block_no = ffs_group_bitmap_block(sblock, block_group_no, base / BIT_PER_BLOCK);
+        Block *block = cache_acquire(bmap_block_no);
         BitmapCell *bitmap = (BitmapCell *)block->data;
-        for (usize j = 0; j < BIT_PER_BLOCK && i + j < sblock->num_blocks; j++) {
+
+        usize limit = MIN(BIT_PER_BLOCK, total_data - base);
+        for (usize j = 0; j < limit; j++) {
             if (!bitmap_get(bitmap, j)) {
                 bitmap_set(bitmap, j);
                 cache_sync(ctx, block);
                 cache_release(block);
 
-                block_no = i + j;
-                block = cache_acquire(block_no);
-                memset(block->data, 0, BLOCK_SIZE);
-                cache_sync(ctx, block);
-                cache_release(block);
-                return block_no;
+                usize data_block_no = data_start + base + j;
+                Block *data_block = cache_acquire(data_block_no);
+                memset(data_block->data, 0, BLOCK_SIZE);
+                cache_sync(ctx, data_block);
+                cache_release(data_block);
+                return data_block_no;
             }
         }
         cache_release(block);
     }
-    
+
+    return 0;
+}
+
+// Allocate a zeroed data block from any block group with free space.
+static usize cache_alloc(OpContext *ctx) {
+    for (usize g = 0; g < sblock->num_block_groups; g++) {
+        usize block_no = cache_alloc_in_block_group(ctx, g);
+        if (block_no != 0)
+            return block_no;
+    }
     PANIC("cache_alloc: no free block");
 }
 
 // see `cache.h`.
-// hint: you can use `cache_acquire`/`cache_sync` to read/write blocks.
 static void cache_free(OpContext *ctx, usize block_no) {
-    usize bit_map_block = bit_map_block_no(block_no);
-
-    usize j = bit_offset(block_no);
+    usize bit_map_block = ffs_bitmap_block(sblock, block_no);
+    usize j = ffs_bitmap_offset(sblock, block_no);
     Block *block = cache_acquire(bit_map_block);
 
     BitmapCell *bitmap = (BitmapCell *)block->data;

@@ -121,7 +121,7 @@ isize filewrite(struct file *f, char *addr, isize n) {
          * This really belongs lower down, since writei()
          * might be writing a device like the console.
          */
-        isize max = ((INODE_MAX_BLOCKS - 1 - 1 - 2) / 2) * 512;
+        isize max = ((OP_MAX_NUM_BLOCKS - 1 - 1 - 2) / 2) * BLOCK_SIZE;
         isize i = 0;
         while (i < n) {
             isize n1 = n - i;
