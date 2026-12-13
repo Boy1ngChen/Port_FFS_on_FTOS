@@ -6,13 +6,13 @@
 
 下载git on Windows，将Download/Git/bin加入用户环境变量，将Git/cmd与Git/bin加入系统环境变量
 
-![11](./figures/11.png)
+![11](figs/general-11.png)
 
 ### 2、创建本地仓库并提交项目
 
 在本地创建一个文件夹，如Repository，右键打开Open Git Bash Here
 
-![image-20230803103038132](./figures/12.png)
+![image-20230803103038132](figs/general-12.png)
 
 在bash中依次输入：
 
@@ -28,23 +28,23 @@ git commit -m "commit(对本次提交的说明)"  # 提交对本地仓库的更�
 
 打开Git Bash窗口，输入命令 `ssh-keygen -t rsa -C "你的注册邮箱"`，创建并配置SSH密钥。
 
-![img](./figures/13.png)
+![img](figs/general-13.png)
 
 执行命令后，会提示相关信息，我们只需要一直回车即可。执行完毕之后，我们可以切回到目录中，可以发现已经生成了id_rsa、id_rsa.pub文件。
 
-![img](./figures/14.png)
+![img](figs/general-14.png)
 
 将密钥添加添加到Github中:
 
-![img](./figures/15.png)
+![img](figs/general-15.png)
 
 然后复制id_rsa.pub文件里面的内容，粘贴到Key区域中即可。
 
-![img](./figures/16.png)
+![img](figs/general-16.png)
 
 添加成功之后即可显示
 
-![img](./figures/17.png)
+![img](figs/general-17.png)
 
 然后我们再切换到Git Bash窗口中，看看能不能连接上Github，显示successfully则表示连接成功！
 
@@ -52,11 +52,11 @@ git commit -m "commit(对本次提交的说明)"  # 提交对本地仓库的更�
 ssh -T git@github.com  # 测试能否连通GitHub网站
 ```
 
-![image-20230803104524004](./figures/18.png)
+![image-20230803104524004](figs/general-18.png)
 
 在GitHub上新建一个仓库，记录仓库地址（应该是SSH地址）
 
-![img](./figures/19.png)
+![img](figs/general-19.png)
 
 输入下面的命令，建立推送时的连接桥梁：
 
@@ -75,17 +75,17 @@ git push -u origin [分支名] # 如 master
 >
 > 简单来说使用git push -u origin master以后就可以直接使用不带别的参数的git pull从之前push到的分支来pull。更详细的解说请参看StackOverflow：[http://stackoverflow.com/quest](https://link.zhihu.com/?target=http%3A//stackoverflow.com/questions/5697750/what-exactly-does-the-u-do-git-push-u-origin-master-vs-git-push-origin-ma)
 
-![](./figures/20.png)
+![](figs/general-20.png)
 
 此后就可以在GitHub上看到我们提交的代码啦！
 
-![image-20230803105713734](./figures/21.png)
+![image-20230803105713734](figs/general-21.png)
 
 ### 4、版本回滚
 
 首先，找到想要回退到某个版本的版本号，查看版本号的命令为`git log`，例如
 
-![image-20230803105923321](./figures/22.png)
+![image-20230803105923321](figs/general-22.png)
 
 如上图所示，找到想要回退的版本号之后，在本地 Git 仓库执行如下命令：
 

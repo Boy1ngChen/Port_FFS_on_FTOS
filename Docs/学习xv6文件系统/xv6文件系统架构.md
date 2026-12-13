@@ -2,11 +2,11 @@
 
 ### 文件系统的磁盘布局
 
-![img](./figures/2.awebp)
+![img](../figs/xv6-study-2.awebp)
 
 ### FS实现的层次结构
 
-<img src="./figures/1.png" alt="img" style="zoom: 50%;" />
+<img src="../figs/xv6-study-1.png" alt="img" style="zoom: 50%;" />
 
 （1）Disk层读取和写入virtio硬盘上的块。
 
@@ -224,7 +224,7 @@ argv:
 
 并且在该用户程序返回的时候也不会回到scheduler，而是返回forkret，在那里调用**fsinit**，fsinit又调用**initlog**，于是整个文件系统从日志快恢复。这是每次开机时都会发生的事情。
 
-![image-20230804141322375](./figures/3.png)
+![image-20230804141322375](../figs/xv6-study-3.png)
 
 几个日志层**内部**的工具函数：
 
@@ -566,7 +566,7 @@ struct inode* dirlookup(struct inode *dp, char *name, uint *poff)
 
 示意图
 
-![4](./figures/4.png)
+![4](../figs/xv6-study-4.png)
 
 > 理解的时候就假设此时目录还没有形成层次结构，只有一个目录文件，就是根目录，这样比较简单。
 

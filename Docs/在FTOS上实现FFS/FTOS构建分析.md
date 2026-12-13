@@ -197,5 +197,5 @@ $
 
 分析：可以看到，目前的FTOS是完整拥有shell框架的，只是没有实现任何shell命令。
 
-![image-20230813141635473](./figures/1.png)
+![image-20230813141635473](../figs/ftos-ffs-1.png)
 

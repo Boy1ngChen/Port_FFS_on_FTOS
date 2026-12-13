@@ -2,7 +2,7 @@
 
 ### 0、前提：已经配置好gdb远程连接qemu，调试xv6源码
 
-![gdb+qemu调试内核（docker同）](./figures/gdb+qemu调试内核（docker同）.jpg)
+![gdb+qemu调试内核（docker同）](../figs/xv6-study-gdb+qemu调试内核（docker同）.jpg)
 
 ### 1、在Ubuntu20.04上下载VSCode
 
@@ -94,4 +94,4 @@ set riscv use-compressed-breakpoints yes
 
 5、F5开始调试！
 
-![image-20230803160945556](./figures/vscode调试内核.png)
+![image-20230803160945556](../figs/xv6-study-vscode调试内核.png)
