@@ -119,6 +119,8 @@ void init_inodes(const SuperBlock *sblock, const BlockCache *cache);
 Inode *namei(const char *path, OpContext *ctx);
 Inode *nameiparent(const char *path, char *name, OpContext *ctx);
 void stati(Inode *ip, struct stat *st);
+int ffs_bgstat(usize group_no, struct bgstat *st);
+int ffs_fbgstat(Inode *ip, struct fbgstat *st);
 
 typedef struct file {
     enum { FD_NONE, FD_PIPE, FD_INODE } type;

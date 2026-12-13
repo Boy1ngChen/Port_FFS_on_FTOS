@@ -52,19 +52,11 @@ usize least_utilized_block_group() {
             }
             cache->release(block);
         }
-        if (allocated > 0) {
-            printf("=========================================================\n");
-            printf("block group num: %d\n", g);
-            printf("bit map block num: %d\n", bmap_block_no);
-            printf("allocated_blocks_num: %d\n", allocated);
-        }
         if (allocated < min_allocated) {
             min_allocated = allocated;
             best_group = g;
         }
     }
-    printf("=========================================================\n");
-    printf("found : the least occupied group is %d,prepare to alloc the new dir there\n", best_group);
     return best_group;
 }
 
@@ -127,7 +119,6 @@ static usize inode_alloc(OpContext *ctx, InodeType type, usize parent_inode_no) 
         usize group_no = (preferred_group + step) % sblock->num_block_groups;
         usize ino = inode_alloc_in_group(ctx, type, group_no);
         if (ino != 0) {
-            printf("inode_alloc(): type=%d, block group=%d, inode num=%d\n", type, group_no, ino);
             return ino;
         }
     }
@@ -600,6 +591,69 @@ void stati(Inode *ip, struct stat *st) {
         case INODE_DEVICE: st->st_mode = S_IFCHR; break;
         default: PANIC("unexpected stat type %d. ", ip->entry.type);
     }
+}
+
+int ffs_bgstat(usize group_no, struct bgstat *st) {
+    if (group_no >= sblock->num_block_groups)
+        return -1;
+
+    memset(st, 0, sizeof(*st));
+    st->block_group_num = (u32)group_no;
+    st->first_block_num = (u32)ffs_group_start(sblock, group_no);
+
+    usize first_ino = ffs_group_first_inode(sblock, group_no);
+    usize end_ino = first_ino + sblock->inodes_per_block_group;
+    for (usize b = 0; b < sblock->inode_blocks_per_block_group; b++) {
+        Block *block = cache->acquire(ffs_group_start(sblock, group_no) + b);
+        for (usize slot = 0; slot < INODE_PER_BLOCK; slot++) {
+            usize ino = first_ino + b * INODE_PER_BLOCK + slot;
+            if (ino >= end_ino || ino > sblock->num_inodes)
+                break;
+            InodeEntry *entry = ((InodeEntry *)block->data) + slot;
+            if (entry->type != INODE_INVALID)
+                st->allocated_inodes++;
+        }
+        cache->release(block);
+    }
+
+    usize total_data = sblock->data_blocks_per_block_group;
+    for (usize base = 0; base < total_data; base += BIT_PER_BLOCK) {
+        Block *block = cache->acquire(ffs_group_bitmap_block(sblock, group_no, base / BIT_PER_BLOCK));
+        BitmapCell *bitmap = (BitmapCell *)block->data;
+        usize limit = MIN(BIT_PER_BLOCK, total_data - base);
+        for (usize j = 0; j < limit; j++) {
+            if (bitmap_get(bitmap, j))
+                st->allocated_data_blocks++;
+        }
+        cache->release(block);
+    }
+    return 0;
+}
+
+int ffs_fbgstat(Inode *ip, struct fbgstat *st) {
+    memset(st, 0, sizeof(*st));
+    st->inode_num = (u32)ip->inode_no;
+    st->inode_block_group_num = (u32)ffs_inode_group(sblock, ip->inode_no);
+
+    usize num_blocks = (ip->entry.num_bytes + BLOCK_SIZE - 1) / BLOCK_SIZE;
+    usize direct_n = MIN(num_blocks, (usize)INODE_NUM_DIRECT);
+    for (usize i = 0; i < direct_n; i++) {
+        if (ip->entry.addrs[i] != 0)
+            st->data_block_bgroups[st->num_data_blocks++] =
+                (u32)ffs_block_group(sblock, ip->entry.addrs[i]);
+    }
+    if (num_blocks > INODE_NUM_DIRECT && ip->entry.indirect != 0) {
+        Block *block = cache->acquire(ip->entry.indirect);
+        u32 *addrs = get_addrs(block);
+        usize indirect_n = MIN(num_blocks - INODE_NUM_DIRECT, (usize)INODE_NUM_INDIRECT);
+        for (usize i = 0; i < indirect_n; i++) {
+            if (addrs[i] != 0)
+                st->data_block_bgroups[st->num_data_blocks++] =
+                    (u32)ffs_block_group(sblock, addrs[i]);
+        }
+        cache->release(block);
+    }
+    return 0;
 }
 InodeTree inodes = {
     .alloc = inode_alloc,

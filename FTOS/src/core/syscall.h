@@ -30,6 +30,8 @@ int sys_mkdirat();
 int sys_mknodat();
 int sys_chdir();
 int sys_exec();
+int sys_bgstat();
+int sys_fbgstat();
 
 int in_user(void *s, usize n);
 int fetchstr(u64 addr, char **pp);

@@ -43,7 +43,7 @@ Port_FFS_on_FTOS/
 
 FTOS follows the **Linux AArch64 syscall ABI** (`x8` holds the syscall number, `x0`–`x5` hold up to 6 arguments, `x0` returns the result). Unimplemented syscalls fall through to `sys_default`, which prints `Unexpected syscall #<n>` and returns `0`.
 
-The dispatch table in [FTOS/src/core/syscall.c](FTOS/src/core/syscall.c) registers 24 entries:
+The dispatch table in [FTOS/src/core/syscall.c](FTOS/src/core/syscall.c) registers 26 entries:
 
 | Category | Syscall | AArch64 `#` | Kernel Handler | Notes |
 |---|---|---:|---|---|
@@ -66,13 +66,15 @@ The dispatch table in [FTOS/src/core/syscall.c](FTOS/src/core/syscall.c) registe
 | | `unlinkat` | 35 | `sys_unlinkat` | Remove directory entry (`unlink`) |
 | | `mknodat` | 33 | `sys_mknodat` | Create device node (e.g., `console`) |
 | | `chdir` | 49 | `sys_chdir` | Change working directory |
+| **FFS Inspection** | `bgstat` | 460 | `sys_bgstat` | Query allocated inodes/data blocks in a block group |
+| | `fbgstat` | 461 | `sys_fbgstat` | Query a file's inode group and per-block group map |
 | **musl Stubs** | `ioctl` | 29 | `sys_ioctl` | Accepts `0x5413` (`TIOCGWINSZ`), panics otherwise |
 | | `set_tid_address` | 96 | `sys_gettid` | Returns `pid` for musl startup |
 | | `rt_sigprocmask` | 135 | `sys_sigprocmask` | No-op returning `0` |
 
 ## C Library (`musl 1.2.2`) & How It Connects to FTOS
 
-User programs link against **musl 1.2.2** vendored under [FTOS/libc/](FTOS/libc/). The only kernel-specific customization to musl is an extra `st_type` field added to `struct stat` in [FTOS/libc/arch/aarch64/bits/stat.h](FTOS/libc/arch/aarch64/bits/stat.h) so user tools can read FTOS inode types (`INODE_DIRECTORY`, `INODE_REGULAR`, `INODE_DEVICE`).
+User programs link against unmodified **musl 1.2.2** vendored under [FTOS/libc/](FTOS/libc/), using the standard Linux AArch64 `struct stat` and syscall ABI.
 
 ### Build-time wiring
 
@@ -161,9 +163,8 @@ Adding a new user-space program takes three steps:
        cat
        grep
        mkdir
-       dir_test
-       file_test
-       big_file_test
+       rm
+       ffs_test
        hello
    )
    ```
@@ -176,7 +177,7 @@ Adding a new user-space program takes three steps:
    At the `$ ` prompt, run `hello world`.
 
 **Practical notes for FTOS user programs:**
-- Stay within the 24 syscalls listed above (`stdio`, `malloc`/`free`, `open`/`read`/`write`/`close`, `stat`/`fstat`, `mkdir`/`unlink`, `fork`/`execve`/`wait`).
+- Stay within the 26 syscalls listed above (`stdio`, `malloc`/`free`, `open`/`read`/`write`/`close`, `stat`/`fstat`, `mkdir`/`unlink`, `fork`/`execve`/`wait`, `bgstat`/`fbgstat`).
 - Standard musl `fprintf` takes a `FILE *` (`stderr` / `stdout`), not a raw file descriptor integer (`2`).
 
 ## Archived Study Notes

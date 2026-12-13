@@ -4,3 +4,5 @@
 #define SYS_myexit   457
 #define SYS_myprint  458
 #define SYS_myyield  459
+#define SYS_bgstat   460
+#define SYS_fbgstat  461

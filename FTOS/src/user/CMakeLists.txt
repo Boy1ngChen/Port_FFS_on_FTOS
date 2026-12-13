@@ -43,9 +43,7 @@ set(user_binary_list
 	grep
 	mkdir
 	rm
-	dir_test
-	file_test
-	big_file_test
+	ffs_test
 	)
 
 foreach(binary ${user_binary_list})
