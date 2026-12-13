@@ -77,26 +77,32 @@ add_custom_target(debug
             -ex "target remote localhost:1234"
     DEPENDS kernel)
 
-set(musl_config ${CMAKE_CURRENT_SOURCE_DIR}/libc/config.mak)
+set(musl_build_dir ${CMAKE_BINARY_DIR}/libc)
+set(musl_install_dir ${CMAKE_BINARY_DIR}/libc-install)
+set(musl_config ${musl_build_dir}/config.mak)
 add_custom_command(
     COMMENT "Generating musl configuration..."
     OUTPUT ${musl_config}
-    COMMAND cd ${CMAKE_CURRENT_SOURCE_DIR}/libc &&
-            CROSS_COMPILE=${aarch64_prefix} ./configure --enable-wrapper=gcc ${musl_flags})
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${musl_build_dir}
+    COMMAND cd ${musl_build_dir} &&
+            CROSS_COMPILE=${aarch64_prefix} ${CMAKE_CURRENT_SOURCE_DIR}/libc/configure
+            --srcdir=${CMAKE_CURRENT_SOURCE_DIR}/libc
+            --prefix=${musl_install_dir}
+            --enable-wrapper=gcc ${musl_flags})
 add_custom_target(init-libc ALL DEPENDS ${musl_config})
 
-set(musl_specs ${CMAKE_CURRENT_SOURCE_DIR}/libc/lib/musl-gcc.specs)
-set(libc_specs musl-gcc.specs)
+set(musl_specs ${musl_install_dir}/lib/musl-gcc.specs)
+set(libc_specs ${CMAKE_BINARY_DIR}/musl-gcc.specs)
 add_custom_command(
-    COMMENT "Compiling musl..."
+    COMMENT "Compiling musl out-of-tree..."
     OUTPUT ${libc_specs}
-    COMMAND env "MAKEFLAGS=$(subst s,,$(MAKEFLAGS))" make -C ${CMAKE_CURRENT_SOURCE_DIR}/libc &&
-            sed -e 's/\\/usr\\/local\\/musl/..\\/..\\/..\\/libc/g' -e 's/crtbeginS\\.o/crtbegin.o/g' -e 's/crtendS\\.o/crtend.o/g' ${musl_specs} > ${libc_specs}
+    COMMAND env "MAKEFLAGS=$(subst s,,$(MAKEFLAGS))" make -C ${musl_build_dir} -f ${CMAKE_CURRENT_SOURCE_DIR}/libc/Makefile install &&
+            sed -e 's/crtbeginS\\.o/crtbegin.o/g' -e 's/crtendS\\.o/crtend.o/g' ${musl_specs} > ${libc_specs}
     DEPENDS init-libc)
 
 add_custom_target(libc ALL DEPENDS ${libc_specs})
 
 add_custom_target(clean-libc
-    COMMAND cd ../libc &&
-            make clean
-    DEPENDS init-libc)
+    COMMAND ${CMAKE_COMMAND} -E remove_directory ${musl_build_dir}
+    COMMAND ${CMAKE_COMMAND} -E remove_directory ${musl_install_dir}
+    COMMAND ${CMAKE_COMMAND} -E remove -f ${libc_specs})

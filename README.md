@@ -8,7 +8,7 @@ FTOS boots from EL3/EL2 into EL1 with an AArch64 MMU, runs a preemptive multi-co
 
 - **Target CPU / Board:** ARMv8-A 64-bit (`cortex-a53`, little-endian), Raspberry Pi 3B (`raspi3b`).
 - **Emulator:** `qemu-system-aarch64` with EMMC SD card emulation (`-drive file=sd.img,if=sd,format=raw`).
-- **SD Card Image (`sd.img`, 128 MB):** assembled by [FTOS/boot/generate-image.py](FTOS/boot/generate-image.py) with an MBR partition table:
+- **SD Card Image (`sd.img`, 128 MB):** assembled by [FTOS/scripts/generate-image.py](FTOS/scripts/generate-image.py) with an MBR partition table:
   - **Partition 1 (FAT32, 64 MB, sector `2048`):** Raspberry Pi boot firmware and `kernel8.img`.
   - **Partition 2 (Custom FFS, ~32 MB, sector `0x20800`):** `fs.img` created by [FTOS/src/user/mkfs/main.c](FTOS/src/user/mkfs/main.c), laid out as `[boot | superblock | WAL log | 32 × (inode blocks | bitmap | data blocks)]`.
 
@@ -23,8 +23,9 @@ Port_FFS_on_FTOS/
 │   └── reference/             # Course assignment prompt and reference readings
 └── FTOS/                      # OS kernel, musl libc, user programs, and image builder
     ├── CMakeLists.txt         # Top-level CMake build (musl, kernel, fs.img, sd.img, qemu)
-    ├── boot/                  # Raspberry Pi firmware files and sd.img generator
-    ├── libc/                  # Vendored musl 1.2.2 C library
+    ├── boot/                  # Boot config, armstub8.S, and firmware/ blobs (see boot/firmware/README.md)
+    ├── scripts/               # Image packaging script (generate-image.py)
+    ├── libc/                  # Vendored musl 1.2.2 C library (built out-of-tree in build/)
     └── src/
         ├── start.S            # AArch64 boot entry (EL3 -> EL2 -> EL1, MMU, per-CPU stacks)
         ├── main.c             # Kernel init, EMMC/FS init, spawning init & scheduler
@@ -34,9 +35,8 @@ Port_FFS_on_FTOS/
         ├── core/              # Processes, scheduler, arena allocator, VM, traps, syscalls
         ├── driver/            # UART console, timer, interrupt controller, mailbox, SD/EMMC
         ├── fs/                # BlockDevice -> BlockCache/WAL -> InodeTree (FFS) -> File
-        │   └── test/          # Host-side C/C++ unit tests with mock block device/cache
         └── user/              # User-space utilities (init, sh, ls, cat, echo, grep, mkdir,
-                               # FFS tests) and host-side mkfs tool
+                               # rm, clear, ffs_test) and host-side mkfs tool
 ```
 
 ## Supported System Calls
@@ -78,7 +78,7 @@ User programs link against unmodified **musl 1.2.2** vendored under [FTOS/libc/]
 
 ### Build-time wiring
 
-1. [FTOS/CMakeLists.txt](FTOS/CMakeLists.txt) configures and builds `FTOS/libc/` for `aarch64` (`--enable-wrapper=gcc --target=aarch64`), producing `libc.a`, startup objects (`Scrt1.o`, `crti.o`, `crtn.o`), and a rewritten `musl-gcc.specs` file in `FTOS/build/`.
+1. [FTOS/CMakeLists.txt](FTOS/CMakeLists.txt) configures and builds `FTOS/libc/` out-of-tree inside `FTOS/build/libc/` (installing into `FTOS/build/libc-install/` so the source tree stays clean), producing `libc.a`, startup objects (`Scrt1.o`, `crti.o`, `crtn.o`), and a rewritten `musl-gcc.specs` in `FTOS/build/`.
 2. [FTOS/src/user/CMakeLists.txt](FTOS/src/user/CMakeLists.txt) passes `-specs musl-gcc.specs -static -fno-plt -fno-pic -fpie -z max-page-size=4096` to compile every program in `user_binary_list` as a standalone static AArch64 ELF binary.
 3. The host-compiled `mkfs` binary packs every built user ELF into the root directory of `fs.img`, which `generate-image.py` embeds into `sd.img`.
 
@@ -116,9 +116,12 @@ Kernel handler:      sys_writev() -> filewrite() -> console_write() -> UART outp
   sudo apt install cmake qemu-system-arm gcc-aarch64-linux-gnu dosfstools mtools fdisk
   ```
 
-### Build and boot
+### Build from scratch and boot
+
+All build outputs — including musl (`build/libc/`, `build/libc-install/`), the kernel (`kernel8.elf` / `kernel8.img`), user ELFs, `fs.img`, `boot.img`, and `sd.img` — live exclusively inside `FTOS/build/`, keeping the source tree clean.
 
 ```bash
+rm -rf FTOS/build
 mkdir -p FTOS/build && cd FTOS/build
 cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
       -DCMAKE_SYSTEM_NAME=Generic \
@@ -134,7 +137,18 @@ make qemu
 
 *(On Linux with `aarch64-linux-gnu-gcc`, replace `aarch64-elf-` with `aarch64-linux-gnu-`.)*
 
-Once booted, `init` opens `console` and starts `sh` (`$ ` prompt). To exit QEMU, press **`Ctrl-A`**, release both keys, then press **`x`**.
+Once booted, `init` opens `console` and starts `sh` (`$ ` prompt). Run `ffs_test` to verify all three FFS heuristics and block reclamation, or `clear` to clear the terminal. To exit QEMU, press **`Ctrl-A`**, release both keys, then press **`x`**.
+
+### Resetting to a clean state
+
+- **Reset only the virtual SD card** (QEMU writes directly to `FTOS/build/boot/sd.img`):
+  ```bash
+  rm -f FTOS/build/boot/sd.img && make -C FTOS/build sd-image
+  ```
+- **Wipe all build artifacts** (kernel, user programs, musl, and disk images) and return to a completely clean source tree:
+  ```bash
+  rm -rf FTOS/build
+  ```
 
 ## Writing Your Own `hello` Program on FTOS
 

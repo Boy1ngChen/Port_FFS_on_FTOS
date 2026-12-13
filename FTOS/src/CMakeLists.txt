@@ -4,7 +4,7 @@ set(CMAKE_C_COMPILER ${aarch64_gcc})
 set(CMAKE_ASM_COMPILER ${aarch64_gcc})
 
 include_directories(.)
-include_directories(../libc/obj/include)
+include_directories(${CMAKE_BINARY_DIR}/libc-install/include)
 include_directories(../libc/include)
 include_directories(../libc/arch/aarch64)
 include_directories(../libc/arch/generic)
@@ -45,8 +45,13 @@ add_subdirectory(driver)
 add_subdirectory(user)
 add_subdirectory(fs)
 
+foreach(kernel_lib aarch64 asm common core driver fs)
+    add_dependencies(${kernel_lib} libc)
+endforeach()
+
 set(kernel_name kernel8)
 add_executable(${kernel_name}.elf main.c start.S)
+add_dependencies(${kernel_name}.elf libc)
 
 # MODIFIED
 

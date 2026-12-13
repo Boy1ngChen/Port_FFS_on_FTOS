@@ -8,11 +8,9 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_COMPILER ${aarch64_gcc})
 set(CMAKE_ASM_COMPILER ${aarch64_gcc})
 
-include_directories(../../libc/obj/include)
-include_directories(../../libc/arch/aarch64)
-include_directories(../../libc/arch/generic)
+include_directories(${CMAKE_BINARY_DIR}/libc-install/include)
 
-set(libc_specs ${CMAKE_CURRENT_BINARY_DIR}/../../musl-gcc.specs)
+set(libc_specs ${CMAKE_BINARY_DIR}/musl-gcc.specs)
 set(CMAKE_C_FLAGS "-specs ${libc_specs} \
 	-std=gnu99 \
 	-Wno-int-conversion \
