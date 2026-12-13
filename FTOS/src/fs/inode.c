@@ -547,17 +547,11 @@ static Inode *namex(const char *path, int nameiparent, char *name, OpContext *ct
         // printf("no here\n");
         if (ip->entry.type != INODE_DIRECTORY) {
             inodes.unlock(ip);
-            bcache.begin_op(ctx);
             inodes.put(ctx, ip);
-            bcache.end_op(ctx);
             return 0;
         }
         if (nameiparent && *path == '\0') {
             // Stop one level early.
-            inodes.unlock(ip);
-            return ip;
-        }
-        if (*path == '.' && *(path + 1) == '\0') {
             inodes.unlock(ip);
             return ip;
         }
@@ -572,9 +566,7 @@ static Inode *namex(const char *path, int nameiparent, char *name, OpContext *ct
         ip = next;
     }
     if (nameiparent) {
-        bcache.begin_op(ctx);
         inodes.put(ctx, ip);
-        bcache.end_op(ctx);
         return 0;
     }
     return ip;
@@ -601,12 +593,11 @@ void stati(Inode *ip, struct stat *st) {
     st->st_ino = ip->inode_no;
     st->st_nlink = ip->entry.num_links;
     st->st_size = ip->entry.num_bytes;
-    st->st_type = ip->entry.type;
 
     switch (ip->entry.type) {
         case INODE_REGULAR: st->st_mode = S_IFREG; break;
         case INODE_DIRECTORY: st->st_mode = S_IFDIR; break;
-        case INODE_DEVICE: st->st_mode = 0; break;
+        case INODE_DEVICE: st->st_mode = S_IFCHR; break;
         default: PANIC("unexpected stat type %d. ", ip->entry.type);
     }
 }

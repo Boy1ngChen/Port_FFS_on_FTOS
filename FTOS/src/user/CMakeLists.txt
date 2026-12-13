@@ -42,6 +42,7 @@ set(user_binary_list
 	cat
 	grep
 	mkdir
+	rm
 	dir_test
 	file_test
 	big_file_test

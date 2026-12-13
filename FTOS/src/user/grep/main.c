@@ -44,7 +44,7 @@ main(int argc, char *argv[])
   int fd, i;
   char *pattern;
   if(argc <= 1){
-    fprintf(2, "usage: grep pattern [file ...]\n");
+    fprintf(stderr, "usage: grep pattern [file ...]\n");
     exit(1);
   }
   pattern = argv[1];

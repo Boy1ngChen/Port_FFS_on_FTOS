@@ -220,10 +220,9 @@ isdirempty(Inode *dp)
 int sys_unlinkat(void)
 {
   Inode *ip, *dp;
-  struct dirent de;
   char name[FILE_NAME_MAX_LENGTH];
   char* path;
-  u32 off;
+  usize index = 0;
   
   if(argstr(1, &path) < 0)
     return -1;
@@ -242,9 +241,10 @@ int sys_unlinkat(void)
   if(strncmp(name, ".",FILE_NAME_MAX_LENGTH) == 0 || strncmp(name, "..",FILE_NAME_MAX_LENGTH) == 0)
     goto bad;
 
-  ip = inodes.get(inodes.lookup(dp, name, (usize *)&off));
-  if(ip == 0)
+  usize ino = inodes.lookup(dp, name, &index);
+  if(ino == 0)
     goto bad;
+  ip = inodes.get(ino);
   
   inodes.lock(ip);
 
@@ -256,12 +256,10 @@ int sys_unlinkat(void)
     inodes.put(&ctx, ip);
     goto bad;
   }
-  memset(&de, 0, sizeof(de));
-  if(inodes.write(&ctx,dp,(u64)&de,off,sizeof(de)) != sizeof(de))
-    PANIC("unlink: inodes.write");
+  inodes.remove(&ctx, dp, index);
   if(ip->entry.type == INODE_DIRECTORY){
     dp->entry.num_links--;
-    inodes.sync(&ctx, dp, 0);
+    inodes.sync(&ctx, dp, true);
   }
   
   inodes.unlock(dp);
@@ -286,7 +284,6 @@ bad:
 
 Inode *create(char *path, short type, short major, short minor, OpContext *ctx) {
     /* TODO: Your code here. */
-    u32 off;
     Inode *ip, *dp;
     char name[FILE_NAME_MAX_LENGTH] = {0};
 
@@ -295,8 +292,9 @@ Inode *create(char *path, short type, short major, short minor, OpContext *ctx) 
     }
     // printf("name: %s\n", name);
     inodes.lock(dp);
-    if (inodes.lookup(dp, name, (usize *)&off) != 0) {
-        ip = inodes.get(inodes.lookup(dp, name, (usize *)&off));
+    usize ino = inodes.lookup(dp, name, NULL);
+    if (ino != 0) {
+        ip = inodes.get(ino);
         inodes.unlock(dp);
         inodes.put(ctx, dp);
         inodes.lock(ip);
@@ -318,7 +316,7 @@ Inode *create(char *path, short type, short major, short minor, OpContext *ctx) 
     inodes.sync(ctx, ip, 1);
     if (type == INODE_DIRECTORY) {
         dp->entry.num_links++;
-        inodes.sync(ctx, dp, 0);
+        inodes.sync(ctx, dp, true);
         inodes.insert(ctx, ip, ".", ip->inode_no);
         inodes.insert(ctx, ip, "..", dp->inode_no);
     }
