@@ -164,6 +164,7 @@ Adding a new user-space program takes three steps:
        grep
        mkdir
        rm
+       clear
        ffs_test
        hello
    )

@@ -43,6 +43,7 @@ set(user_binary_list
 	grep
 	mkdir
 	rm
+	clear
 	ffs_test
 	)
 
