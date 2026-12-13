@@ -13,7 +13,10 @@ set(compiler_warnings "-Wall -Wextra \
     -Wconversion -Wsign-conversion \
     -Wno-initializer-overrides \
     -Wno-override-init \
-    -Wno-cast-function-type")
+    -Wno-cast-function-type \
+    -Wno-int-conversion \
+    -Wno-implicit-function-declaration \
+    -Wno-incompatible-pointer-types")
 set(compiler_flags "${compiler_warnings} \
     -fno-pie -fno-pic -fno-stack-protector \
     -fno-zero-initialized-in-bss \

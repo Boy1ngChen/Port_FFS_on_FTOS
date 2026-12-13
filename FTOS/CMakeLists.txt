@@ -4,13 +4,28 @@ project(rpi-os VERSION 0.1.0 LANGUAGES C ASM)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS True)
 
-# if we are already on aarch64 platform, there's no need to cross-compile.
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+# if we are already on aarch64 Linux platform, there's no need to cross-compile.
+if(DEFINED AARCH64_PREFIX)
+    set(aarch64_prefix "${AARCH64_PREFIX}")
+    set(aarch64_gdb "gdb-multiarch")
+    set(musl_flags "--target=aarch64")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
     set(aarch64_prefix "")
     set(aarch64_gdb "gdb")
     set(musl_flags "")
 else()
-    set(aarch64_prefix "aarch64-none-linux-gnu-")
+    find_program(_gcc_none_linux "aarch64-none-linux-gnu-gcc")
+    find_program(_gcc_linux "aarch64-linux-gnu-gcc")
+    find_program(_gcc_elf "aarch64-elf-gcc")
+    if(_gcc_none_linux)
+        set(aarch64_prefix "aarch64-none-linux-gnu-")
+    elseif(_gcc_linux)
+        set(aarch64_prefix "aarch64-linux-gnu-")
+    elseif(_gcc_elf)
+        set(aarch64_prefix "aarch64-elf-")
+    else()
+        set(aarch64_prefix "aarch64-none-linux-gnu-")
+    endif()
     set(aarch64_gdb "gdb-multiarch")
     set(musl_flags "--target=aarch64")
 endif()
@@ -66,9 +81,8 @@ set(musl_config ${CMAKE_CURRENT_SOURCE_DIR}/libc/config.mak)
 add_custom_command(
     COMMENT "Generating musl configuration..."
     OUTPUT ${musl_config}
-    COMMAND git submodule update --init &&
-            cd ../libc &&
-            CROSS_COMPILE=${aarch64_prefix} ./configure ${musl_flags})
+    COMMAND cd ${CMAKE_CURRENT_SOURCE_DIR}/libc &&
+            CROSS_COMPILE=${aarch64_prefix} ./configure --enable-wrapper=gcc ${musl_flags})
 add_custom_target(init-libc ALL DEPENDS ${musl_config})
 
 set(musl_specs ${CMAKE_CURRENT_SOURCE_DIR}/libc/lib/musl-gcc.specs)
@@ -76,8 +90,8 @@ set(libc_specs musl-gcc.specs)
 add_custom_command(
     COMMENT "Compiling musl..."
     OUTPUT ${libc_specs}
-    COMMAND env "MAKEFLAGS=$(subst s,,$(MAKEFLAGS))" make -C ../libc &&
-            sed -e 's/\\/usr\\/local\\/musl/..\\/..\\/..\\/libc/g' ${musl_specs} > ${libc_specs}
+    COMMAND env "MAKEFLAGS=$(subst s,,$(MAKEFLAGS))" make -C ${CMAKE_CURRENT_SOURCE_DIR}/libc &&
+            sed -e 's/\\/usr\\/local\\/musl/..\\/..\\/..\\/libc/g' -e 's/crtbeginS\\.o/crtbegin.o/g' -e 's/crtendS\\.o/crtend.o/g' ${musl_specs} > ${libc_specs}
     DEPENDS init-libc)
 
 add_custom_target(libc ALL DEPENDS ${libc_specs})

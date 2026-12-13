@@ -15,6 +15,9 @@ include_directories(../../libc/arch/generic)
 set(libc_specs ${CMAKE_CURRENT_BINARY_DIR}/../../musl-gcc.specs)
 set(CMAKE_C_FLAGS "-specs ${libc_specs} \
 	-std=gnu99 \
+	-Wno-int-conversion \
+	-Wno-implicit-function-declaration \
+	-Wno-incompatible-pointer-types \
 	-MMD -MP \
 	-static \
 	-fno-plt -fno-pic -fpie \
