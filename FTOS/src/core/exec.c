@@ -15,8 +15,10 @@ static uint64_t auxv[][2] = {{AT_PAGESZ, PAGE_SIZE}};
 
 int execve(const char *path, char *const argv[], char *const envp[]) {
     char *s;
-    if (fetchstr((uint64_t)path, &s) < 0)
+    if (fetchstr((uint64_t)path, &s) < 0) {
+        printf("execve: bad path pointer\n");
         return -1;
+    }
 
     // Save previous page table.
     struct proc *curproc = thiscpu()->proc;
@@ -24,7 +26,7 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
     Inode *ip = 0;
 
     if (pgdir == 0) {
-        // debug("vm init failed");
+        printf("execve: pgdir_init failed\n");
         goto bad;
     }
 
@@ -35,7 +37,7 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
     ip = namei(path, &ctx);
     if (ip == 0) {
         bcache.end_op(&ctx);
-        // debug("namei bad");
+        printf("execve: '%s' not found\n", s);
         goto bad;
     }
     inodes.lock(ip);
@@ -44,11 +46,11 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
     inodes.read(ip, (u8 *)&elf, 0, sizeof(elf));
     if (!(elf.e_ident[EI_MAG0] == ELFMAG0 && elf.e_ident[EI_MAG1] == ELFMAG1 &&
           elf.e_ident[EI_MAG2] == ELFMAG2 && elf.e_ident[EI_MAG3] == ELFMAG3)) {
-        // debug("elf header magic invalid");
+        printf("execve: invalid elf magic\n");
         goto bad;
     }
     if (elf.e_ident[EI_CLASS] != ELFCLASS64) {
-        // debug("64 bit program not supported");
+        printf("execve: not 64-bit elf\n");
         goto bad;
     }
     // trace("check elf header finish");
@@ -113,6 +115,7 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
     ip = 0;
 
     // Push argument strings, prepare rest of stack in ustack.
+    curproc->pgdir = oldpgdir;
     uvm_switch(oldpgdir);
     char *sp = (char *)USPACE_TOP;
     int argc = 0, envc = 0;
@@ -120,32 +123,39 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
     if (argv) {
         for (; in_user((void *)(argv + argc), sizeof(*argv)) && argv[argc]; argc++) {
             if ((len = (isize)fetchstr((uint64_t)argv[argc], &s)) < 0) {
-                // debug("argv fetchstr bad");
+                printf("execve: bad argv[%d]\n", argc);
                 goto bad;
             }
             // trace("argv[%d] = '%s', len: %d", argc, argv[argc], len);
             sp -= len + 1;
-            if (copyout(pgdir, sp, argv[argc], (usize)(len + 1)) < 0)  // include '\0';
+            if (copyout(pgdir, sp, argv[argc], (usize)(len + 1)) < 0) {
+                printf("execve: copyout argv[%d] failed\n", argc);
                 goto bad;
+            }
         }
     }
     if (envp) {
         for (; in_user((void *)(envp + envc), sizeof(*envp)) && envp[envc]; envc++) {
             if ((len = (isize)fetchstr((uint64_t)envp[envc], &s)) < 0) {
-                // debug("envp fetchstr bad");
+                printf("execve: bad envp[%d]\n", envc);
                 goto bad;
             }
             // trace("envp[%d] = '%s', len: %d", envc, envp[envc], len);
             sp -= len + 1;
-            if (copyout(pgdir, sp, envp[envc], (usize)(len + 1)) < 0)  // include '\0';
+            if (copyout(pgdir, sp, envp[envc], (usize)(len + 1)) < 0) {
+                printf("execve: copyout envp[%d] failed\n", envc);
                 goto bad;
+            }
         }
     }
     // Align to 16B. 3 zero terminator of auxv/envp/argv and 1 argc.
     void *newsp = (void *)round_down((usize)sp - sizeof(auxv) - (usize)(envc + argc + 4) * 8, 16);
-    if (copyout(pgdir, newsp, 0, (usize)sp - (usize)newsp) < 0)
+    if (copyout(pgdir, newsp, 0, (usize)sp - (usize)newsp) < 0) {
+        printf("execve: copyout stack header failed\n");
         goto bad;
+    }
 
+    curproc->pgdir = pgdir;
     uvm_switch(pgdir);
     uint64_t *newargv = newsp + 8;
     uint64_t *newenvp = (void *)newargv + 8 * (argc + 1);
@@ -190,6 +200,7 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
 
     // trace("entry 0x%p", elf.e_entry);
 
+    curproc->pgdir = oldpgdir;
     uvm_switch(oldpgdir);
 
     // Save program name for debugging.
@@ -198,17 +209,18 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
         if (*cur == '/')
             last = cur + 1;
     memmove(curproc->name, last, sizeof(curproc->name));
+    curproc->pgdir = pgdir;
     uvm_switch(curproc->pgdir);
     // vm_free(oldpgdir);
     // trace("finish %s", curproc->name);
     return 0;
 
 bad:
+    curproc->pgdir = oldpgdir;
+    uvm_switch(oldpgdir);
     if (pgdir)
         vm_free(pgdir);
     if (ip)
         inodes.unlock(ip), inodes.put(&ctx, ip), bcache.end_op(&ctx);
-    thiscpu()->proc->pgdir = oldpgdir;
-    // debug("bad");
     return -1;
 }

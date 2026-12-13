@@ -653,10 +653,9 @@ void sdrw(struct buf *b) {
     // then sleep, use loop to check whether buf flag is modified, if modified, then break
     int flag;
     // printf("sdrw called\n");
+    acquire_spinlock(&sdlock);
     flag = buflist_empty(&sdque);
     buflist_push(b, &sdque);
-
-    acquire_spinlock(&sdlock);
 
     if (flag) {
         sd_start(buflist_front(&sdque));

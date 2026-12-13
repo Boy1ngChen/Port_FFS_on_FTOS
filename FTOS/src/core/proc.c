@@ -294,7 +294,9 @@ int fork() {
         return -1;
     }
 
+    p->base = thiscpu()->proc->base;
     p->sz = thiscpu()->proc->sz;
+    p->stksz = thiscpu()->proc->stksz;
     // *(p->tf) = *(thiscpu()->proc->tf);
     memcpy(p->tf, thiscpu()->proc->tf, sizeof(*p->tf));
     p->tf->x[0] = 0;
