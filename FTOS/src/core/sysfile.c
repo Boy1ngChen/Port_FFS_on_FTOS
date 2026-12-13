@@ -371,6 +371,9 @@ int sys_openat() {
         //     return -1;
         // }
     }
+    if ((omode & O_TRUNC) && ip->entry.type == INODE_REGULAR) {
+        inodes.clear(&ctx, ip);
+    }
 
     if ((f = filealloc()) == 0 || (fd = fdalloc(f)) < 0) {
         if (f)
@@ -478,4 +481,35 @@ int sys_exec() {
     if (argstr(0, &p) < 0 || argu64(1, (u64 *)&argv) < 0 || argu64(2, (u64 *)&envp) < 0)
         return -1;
     return execve(p, argv, envp);
+}
+
+int sys_bgstat() {
+    i32 group_no;
+    struct bgstat *st;
+    if (argint(0, &group_no) < 0 || argptr(1, (char **)&st, sizeof(*st)) < 0)
+        return -1;
+    if (group_no < 0)
+        return -1;
+    return ffs_bgstat((usize)group_no, st);
+}
+
+int sys_fbgstat() {
+    char *path;
+    struct fbgstat *st;
+    if (argstr(0, &path) < 0 || argptr(1, (char **)&st, sizeof(*st)) < 0)
+        return -1;
+
+    OpContext ctx;
+    bcache.begin_op(&ctx);
+    Inode *ip = namei(path, &ctx);
+    if (ip == 0) {
+        bcache.end_op(&ctx);
+        return -1;
+    }
+    inodes.lock(ip);
+    int r = ffs_fbgstat(ip, st);
+    inodes.unlock(ip);
+    inodes.put(&ctx, ip);
+    bcache.end_op(&ctx);
+    return r;
 }

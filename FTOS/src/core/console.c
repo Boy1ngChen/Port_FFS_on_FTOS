@@ -179,7 +179,22 @@ void console_intr(char (*getc)()) {
             ;
     }
 
+    static int esc_state = 0;
+
     while ((c = getc()) != 0xff) {
+        if (esc_state == 1) {
+            esc_state = (c == '[') ? 2 : 0;
+            continue;
+        }
+        if (esc_state == 2) {
+            if (c >= 0x40 && c <= 0x7e)
+                esc_state = 0;
+            continue;
+        }
+        if (c == '\x1b') {
+            esc_state = 1;
+            continue;
+        }
         switch (c) {
             case C('P'):  // Process listing.
                 // procdump() locks cons.lock indirectly; invoke later

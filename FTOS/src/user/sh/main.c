@@ -373,7 +373,7 @@ struct cmd *parseredirs(struct cmd *cmd, char **ps, char *es) {
             PANIC("missing file for redirection");
         switch (tok) {
             case '<': cmd = redircmd(cmd, q, eq, O_RDONLY, 0); break;
-            case '>': cmd = redircmd(cmd, q, eq, O_WRONLY | O_CREAT, 1); break;
+            case '>': cmd = redircmd(cmd, q, eq, O_WRONLY | O_CREAT | O_TRUNC, 1); break;
             case '+':  // >>
                 cmd = redircmd(cmd, q, eq, O_WRONLY | O_CREAT, 1);
                 break;
