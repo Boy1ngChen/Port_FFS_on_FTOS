@@ -24,7 +24,7 @@ void make_dir(char *name)
 {
   printf("\n\nMaking new directory %s ... \n",name);
   if (mkdir(name,0) < 0) {
-  	printf(2, "failed call to mkdir\n");
+  	fprintf(stderr, "failed call to mkdir: %s\n", name);
   	exit(1);
   }
 }

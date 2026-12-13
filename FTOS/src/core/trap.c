@@ -2,6 +2,7 @@
 #include <aarch64/intrinsic.h>
 #include <core/console.h>
 #include <core/proc.h>
+#include <core/sched.h>
 #include <core/syscall.h>
 #include <core/trap.h>
 #include <driver/clock.h>
@@ -39,8 +40,10 @@ void trap_global_handler(Trapframe *frame) {
         } break;
 
         default: {
-            // TODO: should exit current process here.
-            // exit(1);
+            arch_reset_esr();
+            printf("user trap: pid=%d ec=0x%llx iss=0x%llx elr=0x%llx\n",
+                   thiscpu()->proc ? thiscpu()->proc->pid : -1, ec, iss, frame->elr);
+            exit();
         }
     }
 }
